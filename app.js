@@ -17,7 +17,7 @@ const DEFAULT_DATA = {
     { date: "2026-11-30", kg: 69.0 },
     { date: "2026-12-05", kg: 70.1 }
   ],
-  dailyLogs: {}, // { "YYYY-MM-DD": { nutrition: bool, workout: bool } }
+  dailyLogs: {},
   schedule: {
     1: "PUSH",
     2: "REPOS",
@@ -62,6 +62,7 @@ const DEFAULT_DATA = {
       { id: "mollets", name: "Mollets" }
     ]
   },
+  templateOrder: ["PUSH", "PULL", "LEGS", "FULL BODY", "UPPER", "LOWER"],
   exerciseHistory: {
     "tirage_vert": [{ date: "2026-12-03", sets: 3, reps: 8, weight: 67, note: "" }],
     "tirage_horiz": [{ date: "2026-12-03", sets: 3, reps: 9, weight: 77, note: "" }],
@@ -75,17 +76,26 @@ const DEFAULT_DATA = {
 };
 
 let state = loadState();
-let sessionDraft = {}; // { exoId: { sets, reps, weight, note, done, editing } }
+let sessionDraft = {};
 let editingTemplateName = null;
 let editingTemplateExos = [];
 let forceShowWeightInput = false;
+let pendingConfirmAction = null;
 
 // ==================== HELPERS ====================
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_DATA);
-    return { ...structuredClone(DEFAULT_DATA), ...JSON.parse(raw) };
+    const parsed = { ...structuredClone(DEFAULT_DATA), ...JSON.parse(raw) };
+    // Synchroniser templateOrder avec les clés existantes
+    const keys = Object.keys(parsed.templates);
+    const ordered = (parsed.templateOrder || []).filter(k => keys.includes(k));
+    keys.forEach(k => {
+      if (!ordered.includes(k)) ordered.push(k);
+    });
+    parsed.templateOrder = ordered;
+    return parsed;
   } catch {
     return structuredClone(DEFAULT_DATA);
   }
@@ -93,6 +103,15 @@ function loadState() {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getOrderedTemplateNames() {
+  const keys = Object.keys(state.templates);
+  const ordered = state.templateOrder.filter(k => keys.includes(k));
+  keys.forEach(k => {
+    if (!ordered.includes(k)) ordered.push(k);
+  });
+  return ordered;
 }
 
 function getLocalDateStr(dateObj = new Date()) {
@@ -121,6 +140,27 @@ function getMondayOfWeek(dateObj = new Date()) {
   d.setDate(diff);
   return getLocalDateStr(d);
 }
+
+// ==================== MODALE CONFIRMATION ====================
+function showConfirmModal(title, message, onConfirm) {
+  document.getElementById("confirmModalTitle").textContent = title;
+  document.getElementById("confirmModalMessage").textContent = message;
+  pendingConfirmAction = onConfirm;
+  document.getElementById("confirmModal").classList.remove("hidden");
+}
+
+document.getElementById("confirmCancelBtn").addEventListener("click", () => {
+  pendingConfirmAction = null;
+  document.getElementById("confirmModal").classList.add("hidden");
+});
+
+document.getElementById("confirmAcceptBtn").addEventListener("click", () => {
+  document.getElementById("confirmModal").classList.add("hidden");
+  if (typeof pendingConfirmAction === "function") {
+    pendingConfirmAction();
+    pendingConfirmAction = null;
+  }
+});
 
 // ==================== RENDER ALL ====================
 function renderAll() {
@@ -204,7 +244,6 @@ document.getElementById("editLastWeightBtn").addEventListener("click", () => {
   }
 });
 
-// Modale objectifs
 document.getElementById("editGoalsBtn").addEventListener("click", () => {
   document.getElementById("modalStartWeight").value = state.startWeight;
   document.getElementById("modalGoalWeight").value = state.goalWeight;
@@ -239,7 +278,7 @@ function renderDailyChecklist(todayStr) {
   if (log.nutrition) {
     nutCard.classList.add("status-done");
     nutPill.textContent = "Validé";
-    nutSub.textContent = "Surplus calorique validé jusqu'à minuit";
+    nutSub.textContent = "Surplus calorique validé";
   } else {
     nutCard.classList.remove("status-done");
     nutPill.textContent = "À faire";
@@ -291,6 +330,18 @@ function renderTodayWorkout(todayStr) {
   section.classList.remove("hidden");
   document.getElementById("workoutSectionHeading").textContent = `Séance ${plannedType}`;
 
+  const isWorkoutValidated = Boolean(state.dailyLogs[todayStr]?.workout);
+  const validateBtn = document.getElementById("completeWorkoutBtn");
+  const cancelBtn = document.getElementById("cancelWorkoutBtn");
+
+  if (isWorkoutValidated) {
+    validateBtn.classList.add("hidden");
+    cancelBtn.classList.remove("hidden");
+  } else {
+    validateBtn.classList.remove("hidden");
+    cancelBtn.classList.add("hidden");
+  }
+
   const exos = state.templates[plannedType] || [];
   const listEl = document.getElementById("exerciseList");
   listEl.innerHTML = "";
@@ -305,7 +356,7 @@ function renderTodayWorkout(todayStr) {
         reps: lastEntry.reps,
         weight: lastEntry.weight,
         note: "",
-        done: false,
+        done: isWorkoutValidated,
         editing: false
       };
     }
@@ -367,7 +418,6 @@ function renderTodayWorkout(todayStr) {
   });
 }
 
-// Délégation d'événements sur la liste d'exercices
 document.getElementById("exerciseList").addEventListener("click", (e) => {
   const target = e.target.closest("[data-action]");
   if (!target) return;
@@ -402,7 +452,7 @@ document.getElementById("exerciseList").addEventListener("input", (e) => {
   }
 });
 
-// Bouton Valider la séance
+// Valider la séance
 document.getElementById("completeWorkoutBtn").addEventListener("click", () => {
   const todayStr = getLocalDateStr();
   const dayIndex = new Date().getDay();
@@ -414,6 +464,10 @@ document.getElementById("completeWorkoutBtn").addEventListener("click", () => {
     const d = sessionDraft[exo.id];
     if (!d) return;
     if (!state.exerciseHistory[exo.id]) state.exerciseHistory[exo.id] = [];
+    // Si une entrée existe déjà aujourd'hui, on la remplace proprement
+    if (state.exerciseHistory[exo.id][0]?.date === todayStr) {
+      state.exerciseHistory[exo.id].shift();
+    }
     state.exerciseHistory[exo.id].unshift({
       date: todayStr,
       sets: d.sets,
@@ -428,6 +482,32 @@ document.getElementById("completeWorkoutBtn").addEventListener("click", () => {
   state.dailyLogs[todayStr].workout = true;
   saveState();
   renderAll();
+});
+
+// Annuler / dévalider la séance
+document.getElementById("cancelWorkoutBtn").addEventListener("click", () => {
+  showConfirmModal(
+    "Annuler la validation ?",
+    "La séance du jour sera repassée en « À faire » et les entrées enregistrées aujourd'hui seront retirées de l'historique afin que tu puisses corriger tes chiffres.",
+    () => {
+      const todayStr = getLocalDateStr();
+      const plannedType = state.schedule[new Date().getDay()];
+      const exos = state.templates[plannedType] || [];
+
+      exos.forEach(exo => {
+        if (state.exerciseHistory[exo.id]?.[0]?.date === todayStr) {
+          state.exerciseHistory[exo.id].shift();
+        }
+        if (sessionDraft[exo.id]) {
+          sessionDraft[exo.id].done = false;
+        }
+      });
+
+      state.dailyLogs[todayStr].workout = false;
+      saveState();
+      renderAll();
+    }
+  );
 });
 
 function openExerciseHistory(exoId, exoName) {
@@ -459,7 +539,7 @@ document.getElementById("customizeSessionBtn").addEventListener("click", () => {
 // ==================== 4. PLANNING & MODÈLES ====================
 function renderSchedule() {
   const container = document.getElementById("weekScheduleList");
-  const options = ["REPOS", ...Object.keys(state.templates)];
+  const options = ["REPOS", ...getOrderedTemplateNames()];
   container.innerHTML = "";
 
   DAYS_FR.forEach(day => {
@@ -489,9 +569,11 @@ document.getElementById("weekScheduleList").addEventListener("change", (e) => {
 
 function renderTemplatesList() {
   const container = document.getElementById("templatesList");
+  const orderedNames = getOrderedTemplateNames();
   container.innerHTML = "";
 
-  Object.entries(state.templates).forEach(([name, exos]) => {
+  orderedNames.forEach((name, idx) => {
+    const exos = state.templates[name] || [];
     const item = document.createElement("div");
     item.className = "template-item";
     item.innerHTML = `
@@ -499,15 +581,34 @@ function renderTemplatesList() {
         <strong>${name}</strong>
         <p class="subtitle">${exos.length} exercice(s)</p>
       </div>
-      <button type="button" class="btn-ghost-sm" data-edit-template="${name}">Modifier</button>
+      <div class="template-actions-group">
+        <button type="button" class="sort-btn" data-move-template="-1" data-idx="${idx}" ${idx === 0 ? "disabled" : ""} aria-label="Monter">↑</button>
+        <button type="button" class="sort-btn" data-move-template="1" data-idx="${idx}" ${idx === orderedNames.length - 1 ? "disabled" : ""} aria-label="Descendre">↓</button>
+        <button type="button" class="btn-ghost-sm" data-edit-template="${name}">Modifier</button>
+      </div>
     `;
     container.appendChild(item);
   });
 }
 
 document.getElementById("templatesList").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-edit-template]");
-  if (btn) openTemplateEditor(btn.dataset.editTemplate);
+  const moveBtn = e.target.closest("[data-move-template]");
+  if (moveBtn) {
+    const idx = parseInt(moveBtn.dataset.idx, 10);
+    const dir = parseInt(moveBtn.dataset.moveTemplate, 10);
+    const ordered = getOrderedTemplateNames();
+    const targetIdx = idx + dir;
+    if (targetIdx >= 0 && targetIdx < ordered.length) {
+      [ordered[idx], ordered[targetIdx]] = [ordered[targetIdx], ordered[idx]];
+      state.templateOrder = ordered;
+      saveState();
+      renderAll();
+    }
+    return;
+  }
+
+  const editBtn = e.target.closest("[data-edit-template]");
+  if (editBtn) openTemplateEditor(editBtn.dataset.editTemplate);
 });
 
 document.getElementById("newTemplateBtn").addEventListener("click", () => {
@@ -584,9 +685,13 @@ document.getElementById("saveTemplateBtn").addEventListener("click", () => {
   }
   if (editingTemplateName && editingTemplateName !== newName) {
     delete state.templates[editingTemplateName];
+    const orderIdx = state.templateOrder.indexOf(editingTemplateName);
+    if (orderIdx >= 0) state.templateOrder[orderIdx] = newName;
     Object.keys(state.schedule).forEach(d => {
       if (state.schedule[d] === editingTemplateName) state.schedule[d] = newName;
     });
+  } else if (!editingTemplateName && !state.templateOrder.includes(newName)) {
+    state.templateOrder.unshift(newName);
   }
   state.templates[newName] = editingTemplateExos;
   sessionDraft = {};
@@ -597,21 +702,31 @@ document.getElementById("saveTemplateBtn").addEventListener("click", () => {
 
 document.getElementById("deleteTemplateBtn").addEventListener("click", () => {
   if (!editingTemplateName) return;
-  delete state.templates[editingTemplateName];
-  Object.keys(state.schedule).forEach(d => {
-    if (state.schedule[d] === editingTemplateName) state.schedule[d] = "REPOS";
-  });
-  saveState();
-  document.getElementById("templateEditorModal").classList.add("hidden");
-  renderAll();
+  const targetName = editingTemplateName;
+  showConfirmModal(
+    `Supprimer le modèle ${targetName} ?`,
+    `Cette action supprimera définitivement le modèle « ${targetName} » et repassera les jours associés en REPOS. L'historique de tes performances sur chaque exercice sera conservé.`,
+    () => {
+      delete state.templates[targetName];
+      state.templateOrder = state.templateOrder.filter(n => n !== targetName);
+      Object.keys(state.schedule).forEach(d => {
+        if (state.schedule[d] === targetName) state.schedule[d] = "REPOS";
+      });
+      saveState();
+      document.getElementById("templateEditorModal").classList.add("hidden");
+      renderAll();
+    }
+  );
 });
 
 document.getElementById("closeTemplateModal").addEventListener("click", () => {
   document.getElementById("templateEditorModal").classList.add("hidden");
 });
 
-// ==================== 5. HISTORIQUE, HEATMAPS & BACKUP ====================
+// ==================== 5. HISTORIQUE, PERFS EXOS, HEATMAPS & BACKUP ====================
 function renderHistoryView(todayStr) {
+  renderExercisesPerfOverview();
+
   const nutGrid = document.getElementById("nutritionHeatmap");
   const workGrid = document.getElementById("workoutHeatmap");
   nutGrid.innerHTML = "";
@@ -625,7 +740,6 @@ function renderHistoryView(todayStr) {
     const log = state.dailyLogs[iso];
     const isPast = iso < todayStr;
 
-    // Nutrition cell
     const nCell = document.createElement("div");
     nCell.className = "heat-cell";
     nCell.textContent = dayNum;
@@ -633,7 +747,6 @@ function renderHistoryView(todayStr) {
     else if (isPast && log) nCell.classList.add("missed");
     nutGrid.appendChild(nCell);
 
-    // Workout cell
     const wCell = document.createElement("div");
     wCell.className = "heat-cell";
     wCell.textContent = dayNum;
@@ -643,7 +756,6 @@ function renderHistoryView(todayStr) {
     workGrid.appendChild(wCell);
   }
 
-  // Weight history
   const wList = document.getElementById("weightHistoryList");
   wList.innerHTML = [...state.weights].reverse().map(w => `
     <li>
@@ -653,13 +765,71 @@ function renderHistoryView(todayStr) {
   `).join("");
 }
 
+function renderExercisesPerfOverview() {
+  const filterSelect = document.getElementById("exoCategoryFilter");
+  const currentFilter = filterSelect.value || "ALL";
+  const orderedTemplates = getOrderedTemplateNames();
+
+  filterSelect.innerHTML = `<option value="ALL">Tous les exercices</option>` +
+    orderedTemplates.map(t => `<option value="${t}" ${t === currentFilter ? "selected" : ""}>Séance ${t}</option>`).join("");
+
+  // Construire la liste dédoublonnée des exercices avec leurs séances associées
+  const exoMap = new Map();
+  orderedTemplates.forEach(tName => {
+    (state.templates[tName] || []).forEach(exo => {
+      if (!exoMap.has(exo.id)) {
+        exoMap.set(exo.id, { id: exo.id, name: exo.name, templates: [tName] });
+      } else {
+        exoMap.get(exo.id).templates.push(tName);
+      }
+    });
+  });
+
+  const listEl = document.getElementById("allExercisesPerfList");
+  const filteredExos = Array.from(exoMap.values()).filter(item =>
+    currentFilter === "ALL" || item.templates.includes(currentFilter)
+  );
+
+  if (!filteredExos.length) {
+    listEl.innerHTML = `<p class="subtitle">Aucun exercice dans cette catégorie.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = filteredExos.map(item => {
+    const hist = state.exerciseHistory[item.id] || [];
+    const latest = hist[0];
+    return `
+      <button type="button" class="perf-overview-btn" data-open-exo-id="${item.id}" data-open-exo-name="${item.name}">
+        <div>
+          <span class="perf-exo-title">${item.name}</span>
+          <span class="perf-exo-tag">${item.templates.join(" • ")}</span>
+        </div>
+        <div class="perf-exo-latest">
+          ${latest ? `${latest.sets}*${latest.reps}@${latest.weight}kg<span class="perf-exo-date">${formatDateFR(latest.date)}</span>` : `<span class="subtitle">Aucune perf</span>`}
+        </div>
+      </button>
+    `;
+  }).join("");
+}
+
+document.getElementById("exoCategoryFilter").addEventListener("change", () => {
+  renderExercisesPerfOverview();
+});
+
+document.getElementById("allExercisesPerfList").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-open-exo-id]");
+  if (btn) {
+    openExerciseHistory(btn.dataset.openExoId, btn.dataset.openExoName);
+  }
+});
+
 // Export / Import JSON
 document.getElementById("exportJsonBtn").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `masstrack-backup-${getLocalDateStr()}.json`;
+  a.download = `delta-backup-${getLocalDateStr()}.json`;
   a.click();
   URL.revokeObjectURL(url);
 });
@@ -703,7 +873,6 @@ document.querySelectorAll(".nav-item").forEach(btn => {
   btn.addEventListener("click", () => switchTab(btn.dataset.target));
 });
 
-// Notifications API + Service Worker
 document.getElementById("enableNotifBtn").addEventListener("click", async () => {
   if (!("Notification" in window)) {
     alert("Les notifications ne sont pas supportées sur ce navigateur.");
@@ -712,7 +881,7 @@ document.getElementById("enableNotifBtn").addEventListener("click", async () => 
   const perm = await Notification.requestPermission();
   if (perm === "granted") {
     document.getElementById("notifStatusLabel").textContent = "Rappels activés sur ce navigateur.";
-    new Notification("MassTrack activé", {
+    new Notification("Delta activé", {
       body: "Tes rappels pesée du lundi et bilan du soir sont prêts."
     });
   }
@@ -738,6 +907,5 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-// Init
 renderAll();
 handleUrlActions();

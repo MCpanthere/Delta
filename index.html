@@ -15,7 +15,6 @@
       <h1 id="pageTitle">Aujourd'hui</h1>
       <p id="todayDateLabel" class="subtitle"></p>
     </div>
-    <span id="weekBadge" class="badge-blue">Semaine en cours</span>
   </header>
 
   <main id="appContainer">
@@ -25,7 +24,9 @@
       <article class="card" id="weightCard">
         <div class="card-header">
           <span class="label">Poids actuel</span>
-          <button id="editGoalsBtn" class="icon-btn" title="Modifier départ / objectif" aria-label="Modifier objectifs">✏️</button>
+          <button id="editGoalsBtn" class="icon-btn" title="Modifier départ / objectif" aria-label="Modifier objectifs">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+          </button>
         </div>
 
         <div class="weight-main-row">
@@ -46,7 +47,6 @@
           </div>
         </div>
 
-        <!-- Saisie rapide (visible lundi ou si aucun poids cette semaine, ou sur demande) -->
         <div id="weeklyWeightInputBox" class="weight-input-box hidden">
           <label for="weeklyWeightInput" class="input-hint" id="weightInputHint">Pesée de la semaine (kg) :</label>
           <div class="inline-form">
@@ -60,32 +60,30 @@
       <section class="section-block">
         <h2 class="section-title">Validation du jour</h2>
 
-        <!-- Case Nutrition -->
         <button id="nutritionCheckCard" class="check-card status-pending" type="button">
           <div class="check-left">
             <span class="checkbox-visual" id="nutritionCheckbox"></span>
             <div class="check-text">
               <span class="check-title">Objectif Nutrition</span>
-              <span class="check-sub" id="nutritionStatusText">À valider (~3 200 kcal)</span>
+              <span class="check-sub" id="nutritionStatusText">Appuie pour valider tes calories du jour</span>
             </div>
           </div>
           <span class="status-pill" id="nutritionPill">À faire</span>
         </button>
 
-        <!-- Indicateur Séance du jour (affiché uniquement si séance prévue) -->
         <div id="workoutStatusCard" class="check-card status-pending readonly-card hidden">
           <div class="check-left">
             <span class="checkbox-visual" id="workoutCheckbox"></span>
             <div class="check-text">
               <span class="check-title" id="todayWorkoutTitle">Séance du jour</span>
-              <span class="check-sub" id="workoutStatusText">Validée automatiquement en bas de séance</span>
+              <span class="check-sub" id="workoutStatusText">Se valide automatiquement via le bouton en bas</span>
             </div>
           </div>
           <span class="status-pill" id="workoutPill">Prévue</span>
         </div>
       </section>
 
-      <!-- 3. Séance & Progressive Overload (affichée uniquement les jours avec séance) -->
+      <!-- 3. Séance & Progressive Overload -->
       <section id="todayWorkoutSection" class="section-block hidden">
         <div class="section-header-row">
           <div>
@@ -99,6 +97,10 @@
 
         <button id="completeWorkoutBtn" class="btn-validate-session" type="button">
           Valider la séance
+        </button>
+
+        <button id="cancelWorkoutBtn" class="btn-cancel-session hidden" type="button">
+          Annuler la validation (corriger la séance)
         </button>
       </section>
     </section>
@@ -115,7 +117,7 @@
         <div class="section-header-row">
           <div>
             <h2 class="section-title">Modèles de séances</h2>
-            <p class="subtitle">Édite tes exos habituels ou crée un modèle</p>
+            <p class="subtitle">Utilise ↑ / ↓ pour trier tes favoris en haut</p>
           </div>
           <button id="newTemplateBtn" class="btn-blue-sm">+ Nouveau</button>
         </div>
@@ -125,6 +127,22 @@
 
     <!-- ==================== ONGLET 3 : HISTORIQUE & RÉGLAGES ==================== -->
     <section id="view-history" class="view">
+      <!-- Dernières perfs & Historique par exercice -->
+      <article class="card">
+        <div class="section-header-row">
+          <div>
+            <h2 class="section-title">Performances par exercice</h2>
+            <p class="subtitle">Dernière perf • Touche un exo pour l'historique</p>
+          </div>
+        </div>
+        <div class="filter-row">
+          <select id="exoCategoryFilter">
+            <option value="ALL">Tous les exercices</option>
+          </select>
+        </div>
+        <div id="allExercisesPerfList" class="perf-overview-list"></div>
+      </article>
+
       <!-- Calendrier d'assiduité -->
       <article class="card">
         <div class="section-header-row">
@@ -158,7 +176,7 @@
         <button id="enableNotifBtn" class="btn-blue-full mb-12" type="button">Activer les rappels</button>
 
         <div class="backup-row">
-          <button id="exportJsonBtn" class="btn-ghost-full" type="button">Exporter sauvegarde (.json)</button>
+          <button id="exportJsonBtn" class="btn-ghost-full" type="button">Exporter (.json)</button>
           <label class="btn-ghost-full file-label">
             Importer (.json)
             <input type="file" id="importJsonInput" accept=".json" hidden />
@@ -168,18 +186,29 @@
     </section>
   </main>
 
-  <!-- ==================== NAVIGATION BASSE ==================== -->
+  <!-- ==================== NAVIGATION BASSE (SVG MINIMALISTES) ==================== -->
   <nav class="bottom-nav">
     <button class="nav-item active" data-target="view-today" type="button">
-      <span class="nav-icon">⚡</span>
+      <svg class="nav-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="4"/>
+        <path d="m9 12 2 2 4-4"/>
+      </svg>
       <span>Aujourd'hui</span>
     </button>
     <button class="nav-item" data-target="view-planning" type="button">
-      <span class="nav-icon">📅</span>
+      <svg class="nav-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="3"/>
+        <line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="8" y1="2" x2="8" y2="6"/>
+        <line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
       <span>Planning</span>
     </button>
     <button class="nav-item" data-target="view-history" type="button">
-      <span class="nav-icon">📊</span>
+      <svg class="nav-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
+        <polyline points="16 7 22 7 22 13"/>
+      </svg>
       <span>Historique</span>
     </button>
   </nav>
@@ -233,6 +262,18 @@
       <div class="modal-actions mt-16">
         <button id="deleteTemplateBtn" class="btn-danger-sm hidden" type="button">Supprimer</button>
         <button id="saveTemplateBtn" class="btn-primary" type="button">Sauvegarder modèle</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Confirmation générique (Suppression modèle / Annulation séance) -->
+  <div id="confirmModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="confirmModalTitle">Confirmation</h3>
+      <p id="confirmModalMessage" class="confirm-text"></p>
+      <div class="modal-actions mt-16">
+        <button id="confirmCancelBtn" class="btn-ghost-full" type="button">Annuler</button>
+        <button id="confirmAcceptBtn" class="btn-danger-full" type="button">Confirmer</button>
       </div>
     </div>
   </div>

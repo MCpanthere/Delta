@@ -1,4 +1,4 @@
-const CACHE_NAME = "masstrack-cache-v1";
+const CACHE_NAME = "delta-cache-v2";
 const ASSETS = [
   "./",
   "./index.html",

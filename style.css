@@ -55,16 +55,6 @@ body {
   color: var(--muted);
 }
 
-.badge-blue {
-  background: rgba(59, 130, 246, 0.15);
-  color: var(--blue);
-  border: 1px solid rgba(59, 130, 246, 0.35);
-  padding: 6px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
 /* Main & Views */
 main {
   padding: 16px;
@@ -215,6 +205,7 @@ button:active {
   min-height: 42px;
   padding: 0 12px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .btn-blue-full {
@@ -230,6 +221,7 @@ button:active {
   min-height: 40px;
   padding: 0 12px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .btn-ghost-full {
@@ -244,6 +236,12 @@ button:active {
   color: var(--red);
   border: 1px solid var(--red);
   padding: 0 14px;
+}
+
+.btn-danger-full {
+  width: 100%;
+  background: var(--red);
+  color: #0D0F12;
 }
 
 .icon-btn {
@@ -433,7 +431,6 @@ button:active {
   color: var(--muted);
 }
 
-/* Locked summary view */
 .exo-locked-summary {
   margin-top: 10px;
   padding: 10px 12px;
@@ -533,6 +530,17 @@ button:active {
   font-weight: 800;
 }
 
+.btn-cancel-session {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--red);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 /* Schedule & Templates */
 .schedule-list {
   display: flex;
@@ -562,10 +570,83 @@ button:active {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 14px;
+  padding: 12px 14px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
+}
+
+.template-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sort-btn {
+  min-height: 40px;
+  min-width: 38px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 15px;
+}
+
+/* Perf overview in History tab */
+.filter-row {
+  margin-bottom: 12px;
+}
+
+.filter-row select {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.perf-overview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.perf-overview-btn {
+  width: 100%;
+  min-height: 56px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  color: var(--text);
+}
+
+.perf-exo-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.perf-exo-tag {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.perf-exo-latest {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue);
+  text-align: right;
+}
+
+.perf-exo-date {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 400;
 }
 
 /* Heatmap */
@@ -669,7 +750,7 @@ button:active {
   color: var(--muted);
   border-radius: 0;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   font-size: 12px;
 }
 
@@ -677,15 +758,19 @@ button:active {
   color: var(--green);
 }
 
-.nav-icon {
-  font-size: 20px;
+.nav-svg {
+  transition: transform 0.15s ease;
+}
+
+.nav-item.active .nav-svg {
+  transform: translateY(-1px);
 }
 
 /* Modals */
 .modal {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(0, 0, 0, 0.82);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -702,6 +787,13 @@ button:active {
   padding: 18px;
   max-height: 85vh;
   overflow-y: auto;
+}
+
+.confirm-text {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 10px;
+  line-height: 1.5;
 }
 
 .modal-label {
