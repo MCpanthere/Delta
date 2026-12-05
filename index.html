@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0D0F12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Delta — Suivi & Progressive Overload</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1 id="pageTitle">Aujourd'hui</h1>
+      <p id="todayDateLabel" class="subtitle"></p>
+    </div>
+    <span id="weekBadge" class="badge-blue">Semaine en cours</span>
+  </header>
+
+  <main id="appContainer">
+    <!-- ==================== ONGLET 1 : AUJOURD'HUI ==================== -->
+    <section id="view-today" class="view active">
+      <!-- 1. Carte Poids Hebdomadaire -->
+      <article class="card" id="weightCard">
+        <div class="card-header">
+          <span class="label">Poids actuel</span>
+          <button id="editGoalsBtn" class="icon-btn" title="Modifier départ / objectif" aria-label="Modifier objectifs">✏️</button>
+        </div>
+
+        <div class="weight-main-row">
+          <div class="weight-display">
+            <span id="currentWeightValue" class="big-number">70.1</span>
+            <span class="unit">kg</span>
+          </div>
+          <button id="editLastWeightBtn" class="btn-ghost-sm">Corriger</button>
+        </div>
+
+        <div class="progress-wrapper">
+          <div class="progress-labels">
+            <span>Départ : <strong id="startWeightLabel">69.0</strong> kg</span>
+            <span>Objectif : <strong id="goalWeightLabel">72.0</strong> kg</span>
+          </div>
+          <div class="progress-track">
+            <div id="weightProgressBar" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Saisie rapide (visible lundi ou si aucun poids cette semaine, ou sur demande) -->
+        <div id="weeklyWeightInputBox" class="weight-input-box hidden">
+          <label for="weeklyWeightInput" class="input-hint" id="weightInputHint">Pesée de la semaine (kg) :</label>
+          <div class="inline-form">
+            <input type="text" id="weeklyWeightInput" inputmode="decimal" placeholder="Ex: 70.4" />
+            <button id="saveWeightBtn" class="btn-primary">Enregistrer</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. Check-list Quotidienne -->
+      <section class="section-block">
+        <h2 class="section-title">Validation du jour</h2>
+
+        <!-- Case Nutrition -->
+        <button id="nutritionCheckCard" class="check-card status-pending" type="button">
+          <div class="check-left">
+            <span class="checkbox-visual" id="nutritionCheckbox"></span>
+            <div class="check-text">
+              <span class="check-title">Objectif Nutrition</span>
+              <span class="check-sub" id="nutritionStatusText">À valider (~3 200 kcal)</span>
+            </div>
+          </div>
+          <span class="status-pill" id="nutritionPill">À faire</span>
+        </button>
+
+        <!-- Indicateur Séance du jour (affiché uniquement si séance prévue) -->
+        <div id="workoutStatusCard" class="check-card status-pending readonly-card hidden">
+          <div class="check-left">
+            <span class="checkbox-visual" id="workoutCheckbox"></span>
+            <div class="check-text">
+              <span class="check-title" id="todayWorkoutTitle">Séance du jour</span>
+              <span class="check-sub" id="workoutStatusText">Validée automatiquement en bas de séance</span>
+            </div>
+          </div>
+          <span class="status-pill" id="workoutPill">Prévue</span>
+        </div>
+      </section>
+
+      <!-- 3. Séance & Progressive Overload (affichée uniquement les jours avec séance) -->
+      <section id="todayWorkoutSection" class="section-block hidden">
+        <div class="section-header-row">
+          <div>
+            <h2 class="section-title" id="workoutSectionHeading">Séance PUSH</h2>
+            <p class="subtitle">Coche à gauche quand fait • ✏️ pour ajuster</p>
+          </div>
+          <button id="customizeSessionBtn" class="btn-ghost-sm">+ Exos / Modèle</button>
+        </div>
+
+        <div id="exerciseList" class="exercise-list"></div>
+
+        <button id="completeWorkoutBtn" class="btn-validate-session" type="button">
+          Valider la séance
+        </button>
+      </section>
+    </section>
+
+    <!-- ==================== ONGLET 2 : PLANNING & MODÈLES ==================== -->
+    <section id="view-planning" class="view">
+      <article class="card">
+        <h2 class="section-title">Planning hebdomadaire</h2>
+        <p class="subtitle mb-12">Modifiable à tout moment dans la semaine</p>
+        <div id="weekScheduleList" class="schedule-list"></div>
+      </article>
+
+      <article class="card">
+        <div class="section-header-row">
+          <div>
+            <h2 class="section-title">Modèles de séances</h2>
+            <p class="subtitle">Édite tes exos habituels ou crée un modèle</p>
+          </div>
+          <button id="newTemplateBtn" class="btn-blue-sm">+ Nouveau</button>
+        </div>
+        <div id="templatesList" class="templates-list"></div>
+      </article>
+    </section>
+
+    <!-- ==================== ONGLET 3 : HISTORIQUE & RÉGLAGES ==================== -->
+    <section id="view-history" class="view">
+      <!-- Calendrier d'assiduité -->
+      <article class="card">
+        <div class="section-header-row">
+          <div>
+            <h2 class="section-title">Assiduité (28 derniers jours)</h2>
+            <p class="subtitle">Vert : validé • Rouge : manqué</p>
+          </div>
+        </div>
+        <div class="legend-row">
+          <span><i class="dot dot-green"></i> Validé</span>
+          <span><i class="dot dot-red"></i> Non validé</span>
+          <span><i class="dot dot-neutral"></i> Repos / Futur</span>
+        </div>
+        <h3 class="mini-title">Nutrition quotidienne</h3>
+        <div id="nutritionHeatmap" class="heatmap-grid"></div>
+
+        <h3 class="mini-title mt-12">Séances prévues</h3>
+        <div id="workoutHeatmap" class="heatmap-grid"></div>
+      </article>
+
+      <!-- Historique Poids -->
+      <article class="card">
+        <h2 class="section-title">Historique des pesées</h2>
+        <ul id="weightHistoryList" class="simple-history-list"></ul>
+      </article>
+
+      <!-- Rappels & Sauvegarde -->
+      <article class="card">
+        <h2 class="section-title">Rappels & Sauvegarde</h2>
+        <p class="subtitle mb-12" id="notifStatusLabel">Active les notifications locales pour tes rappels.</p>
+        <button id="enableNotifBtn" class="btn-blue-full mb-12" type="button">Activer les rappels</button>
+
+        <div class="backup-row">
+          <button id="exportJsonBtn" class="btn-ghost-full" type="button">Exporter sauvegarde (.json)</button>
+          <label class="btn-ghost-full file-label">
+            Importer (.json)
+            <input type="file" id="importJsonInput" accept=".json" hidden />
+          </label>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- ==================== NAVIGATION BASSE ==================== -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-target="view-today" type="button">
+      <span class="nav-icon">⚡</span>
+      <span>Aujourd'hui</span>
+    </button>
+    <button class="nav-item" data-target="view-planning" type="button">
+      <span class="nav-icon">📅</span>
+      <span>Planning</span>
+    </button>
+    <button class="nav-item" data-target="view-history" type="button">
+      <span class="nav-icon">📊</span>
+      <span>Historique</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODALES ==================== -->
+  <!-- Modale Objectifs Poids -->
+  <div id="goalsModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Objectifs de poids</h3>
+      <label class="modal-label">Poids de départ (kg)</label>
+      <input type="text" id="modalStartWeight" inputmode="decimal" />
+      <label class="modal-label">Objectif actuel (kg)</label>
+      <input type="text" id="modalGoalWeight" inputmode="decimal" />
+      <div class="modal-actions">
+        <button id="closeGoalsModal" class="btn-ghost-full" type="button">Annuler</button>
+        <button id="saveGoalsBtn" class="btn-primary" type="button">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Historique d'un exercice -->
+  <div id="exoHistoryModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="section-header-row">
+        <h3 id="exoHistoryTitle">Historique exercice</h3>
+        <button id="closeExoHistoryModal" class="icon-btn" type="button">✕</button>
+      </div>
+      <ul id="exoHistoryList" class="simple-history-list"></ul>
+    </div>
+  </div>
+
+  <!-- Modale Édition de modèle de séance -->
+  <div id="templateEditorModal" class="modal hidden">
+    <div class="modal-card modal-tall">
+      <div class="section-header-row">
+        <h3 id="templateModalTitle">Modifier la séance</h3>
+        <button id="closeTemplateModal" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <label class="modal-label">Nom du modèle</label>
+      <input type="text" id="templateNameInput" placeholder="Ex: PUSH, UPPER, FULL BODY..." />
+
+      <label class="modal-label">Exercices du modèle</label>
+      <div id="templateExosEditorList" class="template-exos-list"></div>
+
+      <div class="inline-form mt-12">
+        <input type="text" id="newExoNameInput" placeholder="Nouvel exercice..." />
+        <button id="addExoToTemplateBtn" class="btn-blue-sm" type="button">+ Ajouter</button>
+      </div>
+
+      <div class="modal-actions mt-16">
+        <button id="deleteTemplateBtn" class="btn-danger-sm hidden" type="button">Supprimer</button>
+        <button id="saveTemplateBtn" class="btn-primary" type="button">Sauvegarder modèle</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
