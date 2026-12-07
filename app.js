@@ -18,6 +18,7 @@ const DEFAULT_DATA = {
     { date: "2026-12-05", kg: 70.1 }
   ],
   dailyLogs: {},
+  drafts: {},
   schedule: {
     1: "PUSH",
     2: "REPOS",
@@ -76,7 +77,6 @@ const DEFAULT_DATA = {
 };
 
 let state = loadState();
-let sessionDraft = {};
 let editingTemplateName = null;
 let editingTemplateExos = [];
 let forceShowWeightInput = false;
@@ -88,7 +88,7 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_DATA);
     const parsed = { ...structuredClone(DEFAULT_DATA), ...JSON.parse(raw) };
-    // Synchroniser templateOrder avec les clés existantes
+    if (!parsed.drafts) parsed.drafts = {};
     const keys = Object.keys(parsed.templates);
     const ordered = (parsed.templateOrder || []).filter(k => keys.includes(k));
     keys.forEach(k => {
@@ -103,6 +103,14 @@ function loadState() {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getTodayDrafts(todayStr) {
+  if (!state.drafts[todayStr]) {
+    // Nettoyer les vieux brouillons des jours précédents
+    state.drafts = { [todayStr]: {} };
+  }
+  return state.drafts[todayStr];
 }
 
 function getOrderedTemplateNames() {
@@ -216,7 +224,7 @@ document.getElementById("saveWeightBtn").addEventListener("click", () => {
   const input = document.getElementById("weeklyWeightInput");
   const val = parseDecimal(input.value);
   if (!val || val < 30 || val > 250) {
-    alert("Entre un poids valide (ex: 70.4)");
+    alert("Entre un poids valide (ex: 70.6)");
     return;
   }
   const todayStr = getLocalDateStr();
@@ -342,16 +350,18 @@ function renderTodayWorkout(todayStr) {
     cancelBtn.classList.add("hidden");
   }
 
+  const todayDrafts = getTodayDrafts(todayStr);
   const exos = state.templates[plannedType] || [];
   const listEl = document.getElementById("exerciseList");
   listEl.innerHTML = "";
+  let createdNewDraft = false;
 
   exos.forEach(exo => {
     const hist = state.exerciseHistory[exo.id] || [];
     const lastEntry = hist[0] || { sets: 3, reps: 10, weight: 20, note: "" };
 
-    if (!sessionDraft[exo.id]) {
-      sessionDraft[exo.id] = {
+    if (!todayDrafts[exo.id]) {
+      todayDrafts[exo.id] = {
         sets: lastEntry.sets,
         reps: lastEntry.reps,
         weight: lastEntry.weight,
@@ -359,9 +369,10 @@ function renderTodayWorkout(todayStr) {
         done: isWorkoutValidated,
         editing: false
       };
+      createdNewDraft = true;
     }
 
-    const draft = sessionDraft[exo.id];
+    const draft = todayDrafts[exo.id];
     const card = document.createElement("div");
     card.className = `exo-card ${draft.done ? "exo-done" : ""}`;
 
@@ -416,24 +427,31 @@ function renderTodayWorkout(todayStr) {
     `;
     listEl.appendChild(card);
   });
+
+  if (createdNewDraft) saveState();
 }
 
 document.getElementById("exerciseList").addEventListener("click", (e) => {
   const target = e.target.closest("[data-action]");
   if (!target) return;
   const { action, id, field, delta, name } = target.dataset;
+  const todayStr = getLocalDateStr();
+  const todayDrafts = getTodayDrafts(todayStr);
 
   if (action === "toggle-done") {
-    sessionDraft[id].done = !sessionDraft[id].done;
-    renderTodayWorkout(getLocalDateStr());
+    todayDrafts[id].done = !todayDrafts[id].done;
+    saveState();
+    renderTodayWorkout(todayStr);
   } else if (action === "toggle-edit") {
-    sessionDraft[id].editing = !sessionDraft[id].editing;
-    renderTodayWorkout(getLocalDateStr());
+    todayDrafts[id].editing = !todayDrafts[id].editing;
+    saveState();
+    renderTodayWorkout(todayStr);
   } else if (action === "step") {
-    const next = sessionDraft[id][field] + parseInt(delta, 10);
+    const next = todayDrafts[id][field] + parseInt(delta, 10);
     if (next >= 1 && next <= 100) {
-      sessionDraft[id][field] = next;
-      renderTodayWorkout(getLocalDateStr());
+      todayDrafts[id][field] = next;
+      saveState();
+      renderTodayWorkout(todayStr);
     }
   } else if (action === "open-history") {
     openExerciseHistory(id, name);
@@ -442,13 +460,18 @@ document.getElementById("exerciseList").addEventListener("click", (e) => {
 
 document.getElementById("exerciseList").addEventListener("input", (e) => {
   const { action, id } = e.target.dataset;
+  const todayStr = getLocalDateStr();
+  const todayDrafts = getTodayDrafts(todayStr);
+
   if (action === "change-weight") {
     const parsed = parseDecimal(e.target.value);
     if (parsed !== null && parsed >= 0) {
-      sessionDraft[id].weight = parsed;
+      todayDrafts[id].weight = parsed;
+      saveState();
     }
   } else if (action === "change-note") {
-    sessionDraft[id].note = e.target.value;
+    todayDrafts[id].note = e.target.value;
+    saveState();
   }
 });
 
@@ -459,12 +482,12 @@ document.getElementById("completeWorkoutBtn").addEventListener("click", () => {
   const plannedType = state.schedule[dayIndex];
   if (!plannedType || plannedType === "REPOS") return;
 
+  const todayDrafts = getTodayDrafts(todayStr);
   const exos = state.templates[plannedType] || [];
   exos.forEach(exo => {
-    const d = sessionDraft[exo.id];
+    const d = todayDrafts[exo.id];
     if (!d) return;
     if (!state.exerciseHistory[exo.id]) state.exerciseHistory[exo.id] = [];
-    // Si une entrée existe déjà aujourd'hui, on la remplace proprement
     if (state.exerciseHistory[exo.id][0]?.date === todayStr) {
       state.exerciseHistory[exo.id].shift();
     }
@@ -492,14 +515,15 @@ document.getElementById("cancelWorkoutBtn").addEventListener("click", () => {
     () => {
       const todayStr = getLocalDateStr();
       const plannedType = state.schedule[new Date().getDay()];
+      const todayDrafts = getTodayDrafts(todayStr);
       const exos = state.templates[plannedType] || [];
 
       exos.forEach(exo => {
         if (state.exerciseHistory[exo.id]?.[0]?.date === todayStr) {
           state.exerciseHistory[exo.id].shift();
         }
-        if (sessionDraft[exo.id]) {
-          sessionDraft[exo.id].done = false;
+        if (todayDrafts[exo.id]) {
+          todayDrafts[exo.id].done = false;
         }
       });
 
@@ -561,7 +585,6 @@ document.getElementById("weekScheduleList").addEventListener("change", (e) => {
   if (e.target.tagName === "SELECT") {
     const dayId = e.target.dataset.day;
     state.schedule[dayId] = e.target.value;
-    sessionDraft = {};
     saveState();
     renderAll();
   }
@@ -694,7 +717,6 @@ document.getElementById("saveTemplateBtn").addEventListener("click", () => {
     state.templateOrder.unshift(newName);
   }
   state.templates[newName] = editingTemplateExos;
-  sessionDraft = {};
   saveState();
   document.getElementById("templateEditorModal").classList.add("hidden");
   renderAll();
@@ -773,7 +795,6 @@ function renderExercisesPerfOverview() {
   filterSelect.innerHTML = `<option value="ALL">Tous les exercices</option>` +
     orderedTemplates.map(t => `<option value="${t}" ${t === currentFilter ? "selected" : ""}>Séance ${t}</option>`).join("");
 
-  // Construire la liste dédoublonnée des exercices avec leurs séances associées
   const exoMap = new Map();
   orderedTemplates.forEach(tName => {
     (state.templates[tName] || []).forEach(exo => {
