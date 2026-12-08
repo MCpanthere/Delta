@@ -30,37 +30,37 @@ const DEFAULT_DATA = {
   },
   templates: {
     "PUSH": [
-      { id: "dev_assis", name: "Développé assis" },
-      { id: "elev_lat", name: "Élévations latérales" },
-      { id: "dev_incline", name: "Développé incliné" },
-      { id: "ext_triceps", name: "Extension triceps poulie" }
+      { id: "dev_assis", name: "Développé assis", minReps: 8, maxReps: 12, stepKg: 2.5 },
+      { id: "elev_lat", name: "Élévations latérales", minReps: 12, maxReps: 18, stepKg: 2.5 },
+      { id: "dev_incline", name: "Développé incliné", minReps: 8, maxReps: 12, stepKg: 2.5 },
+      { id: "ext_triceps", name: "Extension triceps poulie", minReps: 8, maxReps: 12, stepKg: 2.5 }
     ],
     "PULL": [
-      { id: "tirage_vert", name: "Tirage vertical" },
-      { id: "tirage_horiz", name: "Tirage horizontal" },
-      { id: "curl_biceps", name: "Curl biceps" },
-      { id: "curl_avant_bras", name: "Curl avant-bras poulie" }
+      { id: "tirage_vert", name: "Tirage vertical", minReps: 8, maxReps: 12, stepKg: 4 },
+      { id: "tirage_horiz", name: "Tirage horizontal", minReps: 8, maxReps: 12, stepKg: 4 },
+      { id: "curl_biceps", name: "Curl biceps", minReps: 10, maxReps: 16, stepKg: 2.5 },
+      { id: "curl_avant_bras", name: "Curl avant-bras poulie", minReps: 8, maxReps: 15, stepKg: 2.5 }
     ],
     "LEGS": [
-      { id: "presse_inc", name: "Presse inclinée" },
-      { id: "leg_ext", name: "Extension de jambe" },
-      { id: "adducteurs", name: "Adducteurs" },
-      { id: "mollets", name: "Mollets" }
+      { id: "presse_inc", name: "Presse inclinée", minReps: 8, maxReps: 12, stepKg: 10 },
+      { id: "leg_ext", name: "Extension de jambe", minReps: 8, maxReps: 12, stepKg: 4 },
+      { id: "adducteurs", name: "Adducteurs", minReps: 8, maxReps: 12, stepKg: 5 },
+      { id: "mollets", name: "Mollets", minReps: 10, maxReps: 15, stepKg: 5 }
     ],
     "FULL BODY": [
-      { id: "presse_inc", name: "Presse inclinée" },
-      { id: "dev_assis", name: "Développé assis" },
-      { id: "tirage_vert", name: "Tirage vertical" }
+      { id: "presse_inc", name: "Presse inclinée", minReps: 8, maxReps: 12, stepKg: 10 },
+      { id: "dev_assis", name: "Développé assis", minReps: 8, maxReps: 12, stepKg: 2.5 },
+      { id: "tirage_vert", name: "Tirage vertical", minReps: 8, maxReps: 12, stepKg: 4 }
     ],
     "UPPER": [
-      { id: "dev_assis", name: "Développé assis" },
-      { id: "tirage_horiz", name: "Tirage horizontal" },
-      { id: "elev_lat", name: "Élévations latérales" }
+      { id: "dev_assis", name: "Développé assis", minReps: 8, maxReps: 12, stepKg: 2.5 },
+      { id: "tirage_horiz", name: "Tirage horizontal", minReps: 8, maxReps: 12, stepKg: 4 },
+      { id: "elev_lat", name: "Élévations latérales", minReps: 12, maxReps: 18, stepKg: 2.5 }
     ],
     "LOWER": [
-      { id: "presse_inc", name: "Presse inclinée" },
-      { id: "leg_ext", name: "Extension de jambe" },
-      { id: "mollets", name: "Mollets" }
+      { id: "presse_inc", name: "Presse inclinée", minReps: 8, maxReps: 12, stepKg: 10 },
+      { id: "leg_ext", name: "Extension de jambe", minReps: 8, maxReps: 12, stepKg: 4 },
+      { id: "mollets", name: "Mollets", minReps: 10, maxReps: 15, stepKg: 5 }
     ]
   },
   templateOrder: ["PUSH", "PULL", "LEGS", "FULL BODY", "UPPER", "LOWER"],
@@ -82,13 +82,64 @@ let editingTemplateExos = [];
 let forceShowWeightInput = false;
 let pendingConfirmAction = null;
 
-// ==================== HELPERS ====================
+// ==================== HELPERS & DOUBLE PROGRESSION ====================
+function normalizeExoConfig(exo) {
+  const isHighRep = /elev|lateral|curl|mollet|abdo/i.test(exo.name || exo.id);
+  return {
+    id: exo.id,
+    name: exo.name,
+    minReps: Number.isFinite(Number(exo.minReps)) && Number(exo.minReps) > 0 ? Number(exo.minReps) : (isHighRep ? 12 : 8),
+    maxReps: Number.isFinite(Number(exo.maxReps)) && Number(exo.maxReps) > 0 ? Number(exo.maxReps) : (isHighRep ? 18 : 12),
+    stepKg: Number.isFinite(Number(exo.stepKg)) && Number(exo.stepKg) > 0 ? Number(exo.stepKg) : 2.5
+  };
+}
+
+function computeNextTarget(exo, lastEntry) {
+  const cfg = normalizeExoConfig(exo);
+  if (!lastEntry) {
+    return {
+      sets: 3,
+      reps: cfg.minReps,
+      weight: 20,
+      goalLabel: `Objectif : 3×${cfg.minReps} @ 20 kg`
+    };
+  }
+
+  const sets = lastEntry.sets || 3;
+  const lastReps = Number(lastEntry.reps) || cfg.minReps;
+  const lastWeight = Number(lastEntry.weight) || 0;
+
+  if (lastReps >= cfg.maxReps) {
+    const nextWeight = Math.round((lastWeight + cfg.stepKg) * 10) / 10;
+    return {
+      sets,
+      reps: cfg.minReps,
+      weight: nextWeight,
+      goalLabel: `Palier +${cfg.stepKg}kg → ${sets}×${cfg.minReps}@${nextWeight}kg`
+    };
+  }
+
+  const nextReps = lastReps + 1;
+  return {
+    sets,
+    reps: nextReps,
+    weight: lastWeight,
+    goalLabel: `+1 rep → ${sets}×${nextReps}@${lastWeight}kg`
+  };
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_DATA);
     const parsed = { ...structuredClone(DEFAULT_DATA), ...JSON.parse(raw) };
     if (!parsed.drafts) parsed.drafts = {};
+
+    // Migration douce des modèles existants vers la config double progression
+    Object.keys(parsed.templates || {}).forEach(tName => {
+      parsed.templates[tName] = (parsed.templates[tName] || []).map(normalizeExoConfig);
+    });
+
     const keys = Object.keys(parsed.templates);
     const ordered = (parsed.templateOrder || []).filter(k => keys.includes(k));
     keys.forEach(k => {
@@ -107,7 +158,6 @@ function saveState() {
 
 function getTodayDrafts(todayStr) {
   if (!state.drafts[todayStr]) {
-    // Nettoyer les vieux brouillons des jours précédents
     state.drafts = { [todayStr]: {} };
   }
   return state.drafts[todayStr];
@@ -356,15 +406,17 @@ function renderTodayWorkout(todayStr) {
   listEl.innerHTML = "";
   let createdNewDraft = false;
 
-  exos.forEach(exo => {
+  exos.forEach(rawExo => {
+    const exo = normalizeExoConfig(rawExo);
     const hist = state.exerciseHistory[exo.id] || [];
-    const lastEntry = hist[0] || { sets: 3, reps: 10, weight: 20, note: "" };
+    const lastEntry = hist[0] || null;
+    const target = computeNextTarget(exo, lastEntry);
 
     if (!todayDrafts[exo.id]) {
       todayDrafts[exo.id] = {
-        sets: lastEntry.sets,
-        reps: lastEntry.reps,
-        weight: lastEntry.weight,
+        sets: target.sets,
+        reps: target.reps,
+        weight: target.weight,
         note: "",
         done: isWorkoutValidated,
         editing: false
@@ -376,9 +428,9 @@ function renderTodayWorkout(todayStr) {
     const card = document.createElement("div");
     card.className = `exo-card ${draft.done ? "exo-done" : ""}`;
 
-    const lastPerfStr = hist[0]
-      ? `Dernière : ${hist[0].sets}*${hist[0].reps}@${hist[0].weight}kg`
-      : "Nouvel exercice";
+    const lastPerfStr = lastEntry
+      ? `Dernière : ${lastEntry.sets}*${lastEntry.reps}@${lastEntry.weight}kg • Cible [${exo.minReps}-${exo.maxReps}, +${exo.stepKg}kg]`
+      : `Nouvel exo • Cible [${exo.minReps}-${exo.maxReps} reps, +${exo.stepKg}kg]`;
 
     card.innerHTML = `
       <div class="exo-top-row">
@@ -646,7 +698,7 @@ function openTemplateEditor(templateName) {
   if (templateName) {
     document.getElementById("templateModalTitle").textContent = `Modifier ${templateName}`;
     nameInput.value = templateName;
-    editingTemplateExos = structuredClone(state.templates[templateName] || []);
+    editingTemplateExos = structuredClone(state.templates[templateName] || []).map(normalizeExoConfig);
     delBtn.classList.remove("hidden");
   } else {
     document.getElementById("templateModalTitle").textContent = "Nouveau modèle";
@@ -662,16 +714,47 @@ function openTemplateEditor(templateName) {
 function renderTemplateExosEditor() {
   const list = document.getElementById("templateExosEditorList");
   list.innerHTML = editingTemplateExos.map((exo, idx) => `
-    <div class="template-exo-row">
-      <span>${exo.name}</span>
-      <div class="reorder-btns">
-        <button type="button" data-move="-1" data-idx="${idx}">↑</button>
-        <button type="button" data-move="1" data-idx="${idx}">↓</button>
-        <button type="button" data-remove="${idx}" style="color:var(--red)">✕</button>
+    <div class="template-exo-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>${exo.name}</strong>
+        <div class="reorder-btns">
+          <button type="button" data-move="-1" data-idx="${idx}">↑</button>
+          <button type="button" data-move="1" data-idx="${idx}">↓</button>
+          <button type="button" data-remove="${idx}" style="color:var(--red)">✕</button>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:0.75rem; color:var(--text-muted);">
+        <label style="display:flex; flex-direction:column; gap:3px;">
+          Reps min
+          <input type="number" min="1" max="50" value="${exo.minReps}" data-exo-cfg="minReps" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem;" />
+        </label>
+        <label style="display:flex; flex-direction:column; gap:3px;">
+          Reps max
+          <input type="number" min="1" max="100" value="${exo.maxReps}" data-exo-cfg="maxReps" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem;" />
+        </label>
+        <label style="display:flex; flex-direction:column; gap:3px;">
+          Palier (+kg)
+          <input type="text" inputmode="decimal" value="${exo.stepKg}" data-exo-cfg="stepKg" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem;" />
+        </label>
       </div>
     </div>
   `).join("");
 }
+
+document.getElementById("templateExosEditorList").addEventListener("input", (e) => {
+  const field = e.target.dataset.exoCfg;
+  if (!field) return;
+  const idx = parseInt(e.target.dataset.idx, 10);
+  if (!editingTemplateExos[idx]) return;
+
+  if (field === "stepKg") {
+    const val = parseDecimal(e.target.value);
+    if (val && val > 0) editingTemplateExos[idx].stepKg = val;
+  } else {
+    const val = parseInt(e.target.value, 10);
+    if (val && val > 0) editingTemplateExos[idx][field] = val;
+  }
+});
 
 document.getElementById("templateExosEditorList").addEventListener("click", (e) => {
   const moveBtn = e.target.closest("[data-move]");
@@ -695,7 +778,7 @@ document.getElementById("addExoToTemplateBtn").addEventListener("click", () => {
   const name = input.value.trim();
   if (!name) return;
   const id = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_") + "_" + Date.now().toString().slice(-4);
-  editingTemplateExos.push({ id, name });
+  editingTemplateExos.push(normalizeExoConfig({ id, name }));
   input.value = "";
   renderTemplateExosEditor();
 });
@@ -706,6 +789,12 @@ document.getElementById("saveTemplateBtn").addEventListener("click", () => {
     alert("Donne un nom au modèle de séance.");
     return;
   }
+  const normalizedExos = editingTemplateExos.map(exo => {
+    const cfg = normalizeExoConfig(exo);
+    if (cfg.maxReps < cfg.minReps) cfg.maxReps = cfg.minReps;
+    return cfg;
+  });
+
   if (editingTemplateName && editingTemplateName !== newName) {
     delete state.templates[editingTemplateName];
     const orderIdx = state.templateOrder.indexOf(editingTemplateName);
@@ -716,7 +805,15 @@ document.getElementById("saveTemplateBtn").addEventListener("click", () => {
   } else if (!editingTemplateName && !state.templateOrder.includes(newName)) {
     state.templateOrder.unshift(newName);
   }
-  state.templates[newName] = editingTemplateExos;
+  state.templates[newName] = normalizedExos;
+
+  // Recalculer les brouillons du jour non encore cochés si la séance d'aujourd'hui utilise ce modèle
+  const todayStr = getLocalDateStr();
+  const todayType = state.schedule[new Date().getDay()];
+  if (todayType === newName && !state.dailyLogs[todayStr]?.workout) {
+    state.drafts[todayStr] = {};
+  }
+
   saveState();
   document.getElementById("templateEditorModal").classList.add("hidden");
   renderAll();
