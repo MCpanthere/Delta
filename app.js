@@ -242,12 +242,15 @@ document.getElementById("confirmAcceptBtn").addEventListener("click", () => {
 });
 
 // ==================== SÉLECTEUR DE JOUR (48H) ====================
-document.getElementById("daySwitcher").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-offset]");
-  if (!btn) return;
-  selectedDayOffset = parseInt(btn.dataset.offset, 10);
-  renderAll();
-});
+const daySwitcherEl = document.getElementById("daySwitcher");
+if (daySwitcherEl) {
+  daySwitcherEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-offset]");
+    if (!btn) return;
+    selectedDayOffset = parseInt(btn.dataset.offset, 10);
+    renderAll();
+  });
+}
 
 // ==================== RENDER ALL ====================
 function renderAll() {
