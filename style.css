@@ -838,3 +838,33 @@ button:active {
   color: var(--text);
   border: 1px solid var(--border);
 }
+
+/* Sélecteur de jour (Fenêtre de modification 48h) */
+.day-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.day-pill {
+  min-height: 40px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.day-pill.active {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+/* Cases modifiables (< 48h) dans les heatmaps */
+.heat-cell.editable-48h {
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1.5px rgba(59, 130, 246, 0.65);
+}

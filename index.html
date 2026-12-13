@@ -19,7 +19,14 @@
 
   <main id="appContainer">
     <!-- ==================== ONGLET 1 : AUJOURD'HUI ==================== -->
+    <!-- ==================== ONGLET 1 : AUJOURD'HUI ==================== -->
     <section id="view-today" class="view active">
+      <!-- Sélecteur de jour (Fenêtre 48h : Aujourd'hui, Hier, Avant-hier) -->
+      <div class="day-switcher" id="daySwitcher">
+        <button type="button" class="day-pill active" data-offset="0">Aujourd'hui</button>
+        <button type="button" class="day-pill" data-offset="-1">Hier</button>
+        <button type="button" class="day-pill" data-offset="-2">Avant-hier</button>
+      </div>
       <!-- 1. Carte Poids Hebdomadaire -->
       <article class="card" id="weightCard">
         <div class="card-header">

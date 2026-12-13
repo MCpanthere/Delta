@@ -81,8 +81,24 @@ let editingTemplateName = null;
 let editingTemplateExos = [];
 let forceShowWeightInput = false;
 let pendingConfirmAction = null;
+let selectedDayOffset = 0; // 0 = Aujourd'hui, -1 = Hier, -2 = Avant-hier (fenêtre 48h)
 
 // ==================== HELPERS & DOUBLE PROGRESSION ====================
+function getTargetDateObj(offset = selectedDayOffset) {
+  const safeOffset = Math.max(-2, Math.min(0, offset));
+  const d = new Date();
+  d.setDate(d.getDate() + safeOffset);
+  return d;
+}
+
+function getAllowedEditableDates() {
+  return [0, -1, -2].map(off => getLocalDateStr(getTargetDateObj(off)));
+}
+
+function isDateWithin48h(isoDate) {
+  return getAllowedEditableDates().includes(isoDate);
+}
+
 function normalizeExoConfig(exo) {
   const isHighRep = /elev|lateral|curl|mollet|abdo/i.test(exo.name || exo.id);
   return {
@@ -135,7 +151,6 @@ function loadState() {
     const parsed = { ...structuredClone(DEFAULT_DATA), ...JSON.parse(raw) };
     if (!parsed.drafts) parsed.drafts = {};
 
-    // Migration douce des modèles existants vers la config double progression
     Object.keys(parsed.templates || {}).forEach(tName => {
       parsed.templates[tName] = (parsed.templates[tName] || []).map(normalizeExoConfig);
     });
@@ -156,11 +171,17 @@ function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-function getTodayDrafts(todayStr) {
-  if (!state.drafts[todayStr]) {
-    state.drafts = { [todayStr]: {} };
+function getDraftsForDate(dateStr) {
+  // Nettoyer uniquement les brouillons hors de la fenêtre de 48h
+  const allowed = getAllowedEditableDates();
+  Object.keys(state.drafts || {}).forEach(k => {
+    if (!allowed.includes(k)) delete state.drafts[k];
+  });
+
+  if (!state.drafts[dateStr]) {
+    state.drafts[dateStr] = {};
   }
-  return state.drafts[todayStr];
+  return state.drafts[dateStr];
 }
 
 function getOrderedTemplateNames() {
@@ -220,11 +241,33 @@ document.getElementById("confirmAcceptBtn").addEventListener("click", () => {
   }
 });
 
+// ==================== SÉLECTEUR DE JOUR (48H) ====================
+document.getElementById("daySwitcher").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-offset]");
+  if (!btn) return;
+  selectedDayOffset = parseInt(btn.dataset.offset, 10);
+  renderAll();
+});
+
 // ==================== RENDER ALL ====================
 function renderAll() {
   const todayStr = getLocalDateStr();
-  const now = new Date();
-  document.getElementById("todayDateLabel").textContent = now.toLocaleDateString("fr-FR", {
+  const targetDateObj = getTargetDateObj(selectedDayOffset);
+  const targetDateStr = getLocalDateStr(targetDateObj);
+
+  // Mise à jour des pilules de sélection de jour
+  document.querySelectorAll("#daySwitcher .day-pill").forEach(btn => {
+    btn.classList.toggle("active", parseInt(btn.dataset.offset, 10) === selectedDayOffset);
+  });
+
+  // Titre & sous-titre de la topbar si on est sur l'onglet principal
+  const activeView = document.querySelector(".view.active")?.id || "view-today";
+  if (activeView === "view-today") {
+    const dayLabels = { 0: "Aujourd'hui", "-1": "Hier", "-2": "Avant-hier" };
+    document.getElementById("pageTitle").textContent = dayLabels[selectedDayOffset] || "Aujourd'hui";
+  }
+
+  document.getElementById("todayDateLabel").textContent = targetDateObj.toLocaleDateString("fr-FR", {
     weekday: "long",
     day: "numeric",
     month: "long"
@@ -234,10 +277,14 @@ function renderAll() {
     state.dailyLogs[todayStr] = { nutrition: false, workout: false };
     saveState();
   }
+  if (!state.dailyLogs[targetDateStr]) {
+    state.dailyLogs[targetDateStr] = { nutrition: false, workout: false };
+    saveState();
+  }
 
   renderWeightCard();
-  renderDailyChecklist(todayStr);
-  renderTodayWorkout(todayStr);
+  renderDailyChecklist(targetDateStr, targetDateObj);
+  renderTodayWorkout(targetDateStr, targetDateObj);
   renderSchedule();
   renderTemplatesList();
   renderHistoryView(todayStr);
@@ -245,6 +292,10 @@ function renderAll() {
 
 // ==================== 1. POIDS HEBDOMADAIRE ====================
 function renderWeightCard() {
+  const weightCard = document.getElementById("weightCard");
+  // On affiche la carte poids uniquement sur "Aujourd'hui" pour alléger la vue rétroactive
+  weightCard.classList.toggle("hidden", selectedDayOffset !== 0);
+
   const latest = state.weights[state.weights.length - 1];
   const currentKg = latest ? latest.kg : state.startWeight;
 
@@ -326,9 +377,9 @@ document.getElementById("saveGoalsBtn").addEventListener("click", () => {
   }
 });
 
-// ==================== 2. CHECK-LIST QUOTIDIENNE ====================
-function renderDailyChecklist(todayStr) {
-  const log = state.dailyLogs[todayStr] || { nutrition: false, workout: false };
+// ==================== 2. CHECK-LIST QUOTIDIENNE (48H) ====================
+function renderDailyChecklist(targetDateStr, targetDateObj) {
+  const log = state.dailyLogs[targetDateStr] || { nutrition: false, workout: false };
   const nutCard = document.getElementById("nutritionCheckCard");
   const nutPill = document.getElementById("nutritionPill");
   const nutSub = document.getElementById("nutritionStatusText");
@@ -340,10 +391,12 @@ function renderDailyChecklist(todayStr) {
   } else {
     nutCard.classList.remove("status-done");
     nutPill.textContent = "À faire";
-    nutSub.textContent = "Appuie pour valider tes calories du jour";
+    nutSub.textContent = selectedDayOffset === 0
+      ? "Appuie pour valider tes calories du jour"
+      : `Appuie pour valider les calories du ${formatDateFR(targetDateStr)}`;
   }
 
-  const dayIndex = new Date().getDay();
+  const dayIndex = targetDateObj.getDay();
   const plannedType = state.schedule[dayIndex];
   const workoutStatusCard = document.getElementById("workoutStatusCard");
 
@@ -359,8 +412,8 @@ function renderDailyChecklist(todayStr) {
       wSub.textContent = "Séance enregistrée dans l'historique";
     } else {
       workoutStatusCard.classList.remove("status-done");
-      wPill.textContent = "Prévue";
-      wSub.textContent = "Se valide automatiquement via le bouton en bas";
+      wPill.textContent = selectedDayOffset === 0 ? "Prévue" : "Manquée";
+      wSub.textContent = "Se valide via le bouton en bas";
     }
   } else {
     workoutStatusCard.classList.add("hidden");
@@ -368,15 +421,20 @@ function renderDailyChecklist(todayStr) {
 }
 
 document.getElementById("nutritionCheckCard").addEventListener("click", () => {
-  const todayStr = getLocalDateStr();
-  state.dailyLogs[todayStr].nutrition = !state.dailyLogs[todayStr].nutrition;
+  const targetDateStr = getLocalDateStr(getTargetDateObj(selectedDayOffset));
+  if (!isDateWithin48h(targetDateStr)) return;
+
+  if (!state.dailyLogs[targetDateStr]) {
+    state.dailyLogs[targetDateStr] = { nutrition: false, workout: false };
+  }
+  state.dailyLogs[targetDateStr].nutrition = !state.dailyLogs[targetDateStr].nutrition;
   saveState();
   renderAll();
 });
 
-// ==================== 3. SÉANCE & PROGRESSIVE OVERLOAD ====================
-function renderTodayWorkout(todayStr) {
-  const dayIndex = new Date().getDay();
+// ==================== 3. SÉANCE & PROGRESSIVE OVERLOAD (48H) ====================
+function renderTodayWorkout(targetDateStr, targetDateObj) {
+  const dayIndex = targetDateObj.getDay();
   const plannedType = state.schedule[dayIndex];
   const section = document.getElementById("todayWorkoutSection");
 
@@ -388,7 +446,7 @@ function renderTodayWorkout(todayStr) {
   section.classList.remove("hidden");
   document.getElementById("workoutSectionHeading").textContent = `Séance ${plannedType}`;
 
-  const isWorkoutValidated = Boolean(state.dailyLogs[todayStr]?.workout);
+  const isWorkoutValidated = Boolean(state.dailyLogs[targetDateStr]?.workout);
   const validateBtn = document.getElementById("completeWorkoutBtn");
   const cancelBtn = document.getElementById("cancelWorkoutBtn");
 
@@ -397,10 +455,13 @@ function renderTodayWorkout(todayStr) {
     cancelBtn.classList.remove("hidden");
   } else {
     validateBtn.classList.remove("hidden");
+    validateBtn.textContent = selectedDayOffset === 0
+      ? "Valider la séance"
+      : `Valider la séance (${formatDateFR(targetDateStr)})`;
     cancelBtn.classList.add("hidden");
   }
 
-  const todayDrafts = getTodayDrafts(todayStr);
+  const dayDrafts = getDraftsForDate(targetDateStr);
   const exos = state.templates[plannedType] || [];
   const listEl = document.getElementById("exerciseList");
   listEl.innerHTML = "";
@@ -409,27 +470,38 @@ function renderTodayWorkout(todayStr) {
   exos.forEach(rawExo => {
     const exo = normalizeExoConfig(rawExo);
     const hist = state.exerciseHistory[exo.id] || [];
-    const lastEntry = hist[0] || null;
-    const target = computeNextTarget(exo, lastEntry);
+    // Si la séance de ce jour est déjà validée, on affiche l'entrée enregistrée ce jour-là, sinon la précédente
+    const existingEntryForDate = hist.find(h => h.date === targetDateStr);
+    const previousEntry = hist.find(h => h.date < targetDateStr) || null;
+    const target = computeNextTarget(exo, previousEntry);
 
-    if (!todayDrafts[exo.id]) {
-      todayDrafts[exo.id] = {
-        sets: target.sets,
-        reps: target.reps,
-        weight: target.weight,
-        note: "",
-        done: isWorkoutValidated,
-        editing: false
-      };
+    if (!dayDrafts[exo.id]) {
+      dayDrafts[exo.id] = existingEntryForDate
+        ? {
+            sets: existingEntryForDate.sets,
+            reps: existingEntryForDate.reps,
+            weight: existingEntryForDate.weight,
+            note: existingEntryForDate.note || "",
+            done: true,
+            editing: false
+          }
+        : {
+            sets: target.sets,
+            reps: target.reps,
+            weight: target.weight,
+            note: "",
+            done: isWorkoutValidated,
+            editing: false
+          };
       createdNewDraft = true;
     }
 
-    const draft = todayDrafts[exo.id];
+    const draft = dayDrafts[exo.id];
     const card = document.createElement("div");
     card.className = `exo-card ${draft.done ? "exo-done" : ""}`;
 
-    const lastPerfStr = lastEntry
-      ? `Dernière : ${lastEntry.sets}*${lastEntry.reps}@${lastEntry.weight}kg • Cible [${exo.minReps}-${exo.maxReps}, +${exo.stepKg}kg]`
+    const lastPerfStr = previousEntry
+      ? `Dernière : ${previousEntry.sets}*${previousEntry.reps}@${previousEntry.weight}kg • Cible [${exo.minReps}-${exo.maxReps}, +${exo.stepKg}kg]`
       : `Nouvel exo • Cible [${exo.minReps}-${exo.maxReps} reps, +${exo.stepKg}kg]`;
 
     card.innerHTML = `
@@ -487,23 +559,24 @@ document.getElementById("exerciseList").addEventListener("click", (e) => {
   const target = e.target.closest("[data-action]");
   if (!target) return;
   const { action, id, field, delta, name } = target.dataset;
-  const todayStr = getLocalDateStr();
-  const todayDrafts = getTodayDrafts(todayStr);
+  const targetDateObj = getTargetDateObj(selectedDayOffset);
+  const targetDateStr = getLocalDateStr(targetDateObj);
+  const dayDrafts = getDraftsForDate(targetDateStr);
 
   if (action === "toggle-done") {
-    todayDrafts[id].done = !todayDrafts[id].done;
+    dayDrafts[id].done = !dayDrafts[id].done;
     saveState();
-    renderTodayWorkout(todayStr);
+    renderTodayWorkout(targetDateStr, targetDateObj);
   } else if (action === "toggle-edit") {
-    todayDrafts[id].editing = !todayDrafts[id].editing;
+    dayDrafts[id].editing = !dayDrafts[id].editing;
     saveState();
-    renderTodayWorkout(todayStr);
+    renderTodayWorkout(targetDateStr, targetDateObj);
   } else if (action === "step") {
-    const next = todayDrafts[id][field] + parseInt(delta, 10);
+    const next = dayDrafts[id][field] + parseInt(delta, 10);
     if (next >= 1 && next <= 100) {
-      todayDrafts[id][field] = next;
+      dayDrafts[id][field] = next;
       saveState();
-      renderTodayWorkout(todayStr);
+      renderTodayWorkout(targetDateStr, targetDateObj);
     }
   } else if (action === "open-history") {
     openExerciseHistory(id, name);
@@ -512,74 +585,88 @@ document.getElementById("exerciseList").addEventListener("click", (e) => {
 
 document.getElementById("exerciseList").addEventListener("input", (e) => {
   const { action, id } = e.target.dataset;
-  const todayStr = getLocalDateStr();
-  const todayDrafts = getTodayDrafts(todayStr);
+  const targetDateStr = getLocalDateStr(getTargetDateObj(selectedDayOffset));
+  const dayDrafts = getDraftsForDate(targetDateStr);
 
   if (action === "change-weight") {
     const parsed = parseDecimal(e.target.value);
     if (parsed !== null && parsed >= 0) {
-      todayDrafts[id].weight = parsed;
+      dayDrafts[id].weight = parsed;
       saveState();
     }
   } else if (action === "change-note") {
-    todayDrafts[id].note = e.target.value;
+    dayDrafts[id].note = e.target.value;
     saveState();
   }
 });
 
-// Valider la séance
+// Valider la séance (J, J-1 ou J-2)
 document.getElementById("completeWorkoutBtn").addEventListener("click", () => {
-  const todayStr = getLocalDateStr();
-  const dayIndex = new Date().getDay();
+  const targetDateObj = getTargetDateObj(selectedDayOffset);
+  const targetDateStr = getLocalDateStr(targetDateObj);
+  if (!isDateWithin48h(targetDateStr)) return;
+
+  const dayIndex = targetDateObj.getDay();
   const plannedType = state.schedule[dayIndex];
   if (!plannedType || plannedType === "REPOS") return;
 
-  const todayDrafts = getTodayDrafts(todayStr);
+  const dayDrafts = getDraftsForDate(targetDateStr);
   const exos = state.templates[plannedType] || [];
   exos.forEach(exo => {
-    const d = todayDrafts[exo.id];
+    const d = dayDrafts[exo.id];
     if (!d) return;
     if (!state.exerciseHistory[exo.id]) state.exerciseHistory[exo.id] = [];
-    if (state.exerciseHistory[exo.id][0]?.date === todayStr) {
-      state.exerciseHistory[exo.id].shift();
-    }
-    state.exerciseHistory[exo.id].unshift({
-      date: todayStr,
+
+    // Remplacer toute entrée existante à cette même date et trier chronologiquement (plus récent en premier)
+    state.exerciseHistory[exo.id] = state.exerciseHistory[exo.id].filter(h => h.date !== targetDateStr);
+    state.exerciseHistory[exo.id].push({
+      date: targetDateStr,
       sets: d.sets,
       reps: d.reps,
       weight: d.weight,
       note: d.note.trim()
     });
+    state.exerciseHistory[exo.id].sort((a, b) => b.date.localeCompare(a.date));
+
     d.done = true;
     d.editing = false;
   });
 
-  state.dailyLogs[todayStr].workout = true;
+  if (!state.dailyLogs[targetDateStr]) {
+    state.dailyLogs[targetDateStr] = { nutrition: false, workout: false };
+  }
+  state.dailyLogs[targetDateStr].workout = true;
   saveState();
   renderAll();
 });
 
-// Annuler / dévalider la séance
+// Annuler / dévalider la séance (J, J-1 ou J-2)
 document.getElementById("cancelWorkoutBtn").addEventListener("click", () => {
+  const targetDateObj = getTargetDateObj(selectedDayOffset);
+  const targetDateStr = getLocalDateStr(targetDateObj);
+  if (!isDateWithin48h(targetDateStr)) return;
+
   showConfirmModal(
     "Annuler la validation ?",
-    "La séance du jour sera repassée en « À faire » et les entrées enregistrées aujourd'hui seront retirées de l'historique afin que tu puisses corriger tes chiffres.",
+    `La séance du ${formatDateFR(targetDateStr)} sera repassée en « À faire » et les entrées enregistrées à cette date seront retirées de l'historique afin que tu puisses corriger tes chiffres.`,
     () => {
-      const todayStr = getLocalDateStr();
-      const plannedType = state.schedule[new Date().getDay()];
-      const todayDrafts = getTodayDrafts(todayStr);
+      const plannedType = state.schedule[targetDateObj.getDay()];
+      const dayDrafts = getDraftsForDate(targetDateStr);
       const exos = state.templates[plannedType] || [];
 
       exos.forEach(exo => {
-        if (state.exerciseHistory[exo.id]?.[0]?.date === todayStr) {
-          state.exerciseHistory[exo.id].shift();
+        if (state.exerciseHistory[exo.id]) {
+          state.exerciseHistory[exo.id] = state.exerciseHistory[exo.id].filter(h => h.date !== targetDateStr);
         }
-        if (todayDrafts[exo.id]) {
-          todayDrafts[exo.id].done = false;
+        if (dayDrafts[exo.id]) {
+          dayDrafts[exo.id].done = false;
         }
       });
 
-      state.dailyLogs[todayStr].workout = false;
+      if (!state.dailyLogs[targetDateStr]) {
+        state.dailyLogs[targetDateStr] = { nutrition: false, workout: false };
+      }
+      state.dailyLogs[targetDateStr].workout = false;
       saveState();
       renderAll();
     }
@@ -606,7 +693,7 @@ document.getElementById("closeExoHistoryModal").addEventListener("click", () => 
 });
 
 document.getElementById("customizeSessionBtn").addEventListener("click", () => {
-  const plannedType = state.schedule[new Date().getDay()];
+  const plannedType = state.schedule[getTargetDateObj(selectedDayOffset).getDay()];
   if (plannedType && plannedType !== "REPOS") {
     openTemplateEditor(plannedType);
   }
@@ -807,12 +894,15 @@ document.getElementById("saveTemplateBtn").addEventListener("click", () => {
   }
   state.templates[newName] = normalizedExos;
 
-  // Recalculer les brouillons du jour non encore cochés si la séance d'aujourd'hui utilise ce modèle
-  const todayStr = getLocalDateStr();
-  const todayType = state.schedule[new Date().getDay()];
-  if (todayType === newName && !state.dailyLogs[todayStr]?.workout) {
-    state.drafts[todayStr] = {};
-  }
+  // Recalculer les brouillons dans la fenêtre de 48h pour les jours non encore validés utilisant ce modèle
+  [0, -1, -2].forEach(off => {
+    const dObj = getTargetDateObj(off);
+    const dStr = getLocalDateStr(dObj);
+    const dType = state.schedule[dObj.getDay()];
+    if (dType === newName && !state.dailyLogs[dStr]?.workout) {
+      state.drafts[dStr] = {};
+    }
+  });
 
   saveState();
   document.getElementById("templateEditorModal").classList.add("hidden");
@@ -858,12 +948,18 @@ function renderHistoryView(todayStr) {
     const dayNum = d.getDate();
     const log = state.dailyLogs[iso];
     const isPast = iso < todayStr;
+    const canEdit48h = i <= 2; // 0 = Aujourd'hui, 1 = Hier, 2 = Avant-hier
 
     const nCell = document.createElement("div");
     nCell.className = "heat-cell";
     nCell.textContent = dayNum;
     if (log && log.nutrition) nCell.classList.add("valid");
     else if (isPast && log) nCell.classList.add("missed");
+    if (canEdit48h) {
+      nCell.classList.add("editable-48h");
+      nCell.dataset.jumpOffset = String(-i);
+      nCell.title = "Appuie pour modifier ce jour (< 48h)";
+    }
     nutGrid.appendChild(nCell);
 
     const wCell = document.createElement("div");
@@ -872,6 +968,11 @@ function renderHistoryView(todayStr) {
     const scheduled = state.schedule[d.getDay()];
     if (log && log.workout) wCell.classList.add("valid");
     else if (isPast && scheduled && scheduled !== "REPOS" && log) wCell.classList.add("missed");
+    if (canEdit48h) {
+      wCell.classList.add("editable-48h");
+      wCell.dataset.jumpOffset = String(-i);
+      wCell.title = "Appuie pour modifier ce jour (< 48h)";
+    }
     workGrid.appendChild(wCell);
   }
 
@@ -883,6 +984,17 @@ function renderHistoryView(todayStr) {
     </li>
   `).join("");
 }
+
+// Cliquer sur une case des 3 derniers jours dans la heatmap bascule directement sur ce jour pour édition
+["nutritionHeatmap", "workoutHeatmap"].forEach(gridId => {
+  document.getElementById(gridId).addEventListener("click", (e) => {
+    const cell = e.target.closest("[data-jump-offset]");
+    if (!cell) return;
+    selectedDayOffset = parseInt(cell.dataset.jumpOffset, 10);
+    switchTab("view-today");
+    renderAll();
+  });
+});
 
 function renderExercisesPerfOverview() {
   const filterSelect = document.getElementById("exoCategoryFilter");
@@ -979,12 +1091,26 @@ function switchTab(targetId) {
   document.getElementById(targetId).classList.add("active");
   document.querySelector(`.nav-item[data-target="${targetId}"]`).classList.add("active");
 
-  const titles = {
-    "view-today": "Aujourd'hui",
-    "view-planning": "Planning",
-    "view-history": "Historique"
-  };
-  document.getElementById("pageTitle").textContent = titles[targetId];
+  if (targetId === "view-today") {
+    const dayLabels = { 0: "Aujourd'hui", "-1": "Hier", "-2": "Avant-hier" };
+    document.getElementById("pageTitle").textContent = dayLabels[selectedDayOffset] || "Aujourd'hui";
+    document.getElementById("todayDateLabel").textContent = getTargetDateObj(selectedDayOffset).toLocaleDateString("fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long"
+    });
+  } else {
+    const titles = {
+      "view-planning": "Planning",
+      "view-history": "Historique"
+    };
+    document.getElementById("pageTitle").textContent = titles[targetId];
+    document.getElementById("todayDateLabel").textContent = new Date().toLocaleDateString("fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long"
+    });
+  }
 }
 
 document.querySelectorAll(".nav-item").forEach(btn => {
@@ -1009,11 +1135,13 @@ function handleUrlActions() {
   const params = new URLSearchParams(window.location.search);
   const action = params.get("action");
   if (action === "poids") {
+    selectedDayOffset = 0;
     switchTab("view-today");
     forceShowWeightInput = true;
     renderWeightCard();
     setTimeout(() => document.getElementById("weeklyWeightInput").focus(), 100);
   } else if (action === "bilan") {
+    selectedDayOffset = 0;
     switchTab("view-today");
     document.getElementById("nutritionCheckCard").scrollIntoView({ behavior: "smooth" });
   }
