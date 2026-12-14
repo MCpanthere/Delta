@@ -104,6 +104,7 @@ function normalizeExoConfig(exo) {
   return {
     id: exo.id,
     name: exo.name,
+    enabled: exo.enabled !== false,
     minReps: Number.isFinite(Number(exo.minReps)) && Number(exo.minReps) > 0 ? Number(exo.minReps) : (isHighRep ? 12 : 8),
     maxReps: Number.isFinite(Number(exo.maxReps)) && Number(exo.maxReps) > 0 ? Number(exo.maxReps) : (isHighRep ? 18 : 12),
     stepKg: Number.isFinite(Number(exo.stepKg)) && Number(exo.stepKg) > 0 ? Number(exo.stepKg) : 2.5
@@ -172,7 +173,6 @@ function saveState() {
 }
 
 function getDraftsForDate(dateStr) {
-  // Nettoyer uniquement les brouillons hors de la fenêtre de 48h
   const allowed = getAllowedEditableDates();
   Object.keys(state.drafts || {}).forEach(k => {
     if (!allowed.includes(k)) delete state.drafts[k];
@@ -258,12 +258,10 @@ function renderAll() {
   const targetDateObj = getTargetDateObj(selectedDayOffset);
   const targetDateStr = getLocalDateStr(targetDateObj);
 
-  // Mise à jour des pilules de sélection de jour
   document.querySelectorAll("#daySwitcher .day-pill").forEach(btn => {
     btn.classList.toggle("active", parseInt(btn.dataset.offset, 10) === selectedDayOffset);
   });
 
-  // Titre & sous-titre de la topbar si on est sur l'onglet principal
   const activeView = document.querySelector(".view.active")?.id || "view-today";
   if (activeView === "view-today") {
     const dayLabels = { 0: "Aujourd'hui", "-1": "Hier", "-2": "Avant-hier" };
@@ -296,7 +294,6 @@ function renderAll() {
 // ==================== 1. POIDS HEBDOMADAIRE ====================
 function renderWeightCard() {
   const weightCard = document.getElementById("weightCard");
-  // On affiche la carte poids uniquement sur "Aujourd'hui" pour alléger la vue rétroactive
   weightCard.classList.toggle("hidden", selectedDayOffset !== 0);
 
   const latest = state.weights[state.weights.length - 1];
@@ -465,7 +462,7 @@ function renderTodayWorkout(targetDateStr, targetDateObj) {
   }
 
   const dayDrafts = getDraftsForDate(targetDateStr);
-  const exos = state.templates[plannedType] || [];
+  const exos = (state.templates[plannedType] || []).filter(exo => exo.enabled !== false);
   const listEl = document.getElementById("exerciseList");
   listEl.innerHTML = "";
   let createdNewDraft = false;
@@ -473,7 +470,6 @@ function renderTodayWorkout(targetDateStr, targetDateObj) {
   exos.forEach(rawExo => {
     const exo = normalizeExoConfig(rawExo);
     const hist = state.exerciseHistory[exo.id] || [];
-    // Si la séance de ce jour est déjà validée, on affiche l'entrée enregistrée ce jour-là, sinon la précédente
     const existingEntryForDate = hist.find(h => h.date === targetDateStr);
     const previousEntry = hist.find(h => h.date < targetDateStr) || null;
     const target = computeNextTarget(exo, previousEntry);
@@ -614,13 +610,12 @@ document.getElementById("completeWorkoutBtn").addEventListener("click", () => {
   if (!plannedType || plannedType === "REPOS") return;
 
   const dayDrafts = getDraftsForDate(targetDateStr);
-  const exos = state.templates[plannedType] || [];
+  const exos = (state.templates[plannedType] || []).filter(exo => exo.enabled !== false);
   exos.forEach(exo => {
     const d = dayDrafts[exo.id];
     if (!d) return;
     if (!state.exerciseHistory[exo.id]) state.exerciseHistory[exo.id] = [];
 
-    // Remplacer toute entrée existante à cette même date et trier chronologiquement (plus récent en premier)
     state.exerciseHistory[exo.id] = state.exerciseHistory[exo.id].filter(h => h.date !== targetDateStr);
     state.exerciseHistory[exo.id].push({
       date: targetDateStr,
@@ -655,7 +650,7 @@ document.getElementById("cancelWorkoutBtn").addEventListener("click", () => {
     () => {
       const plannedType = state.schedule[targetDateObj.getDay()];
       const dayDrafts = getDraftsForDate(targetDateStr);
-      const exos = state.templates[plannedType] || [];
+      const exos = (state.templates[plannedType] || []).filter(exo => exo.enabled !== false);
 
       exos.forEach(exo => {
         if (state.exerciseHistory[exo.id]) {
@@ -739,12 +734,13 @@ function renderTemplatesList() {
 
   orderedNames.forEach((name, idx) => {
     const exos = state.templates[name] || [];
+    const activeCount = exos.filter(e => e.enabled !== false).length;
     const item = document.createElement("div");
     item.className = "template-item";
     item.innerHTML = `
       <div>
         <strong>${name}</strong>
-        <p class="subtitle">${exos.length} exercice(s)</p>
+        <p class="subtitle">${activeCount}/${exos.length} exercice(s) actif(s)</p>
       </div>
       <div class="template-actions-group">
         <button type="button" class="sort-btn" data-move-template="-1" data-idx="${idx}" ${idx === 0 ? "disabled" : ""} aria-label="Monter">↑</button>
@@ -803,33 +799,48 @@ function openTemplateEditor(templateName) {
 
 function renderTemplateExosEditor() {
   const list = document.getElementById("templateExosEditorList");
-  list.innerHTML = editingTemplateExos.map((exo, idx) => `
-    <div class="template-exo-row" style="flex-direction:column; align-items:stretch; gap:8px;">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong>${exo.name}</strong>
-        <div class="reorder-btns">
-          <button type="button" data-move="-1" data-idx="${idx}">↑</button>
-          <button type="button" data-move="1" data-idx="${idx}">↓</button>
-          <button type="button" data-remove="${idx}" style="color:var(--red)">✕</button>
+  list.innerHTML = editingTemplateExos.map((exo, idx) => {
+    const isEnabled = exo.enabled !== false;
+    return `
+      <div class="template-exo-row" style="flex-direction:column; align-items:stretch; gap:8px; opacity:${isEnabled ? "1" : "0.55"};">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer; flex:1;">
+            <input type="checkbox" data-toggle-enabled="${idx}" ${isEnabled ? "checked" : ""} style="width:20px; height:20px; accent-color:var(--green); cursor:pointer;" />
+            <strong>${exo.name}</strong>
+          </label>
+          <div class="reorder-btns">
+            <button type="button" data-move="-1" data-idx="${idx}">↑</button>
+            <button type="button" data-move="1" data-idx="${idx}">↓</button>
+            <button type="button" data-remove="${idx}" style="color:var(--red)">✕</button>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:0.75rem; color:var(--text-muted);">
+          <label style="display:flex; flex-direction:column; gap:3px;">
+            Reps min
+            <input type="number" min="1" max="50" value="${exo.minReps}" data-exo-cfg="minReps" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem;" />
+          </label>
+          <label style="display:flex; flex-direction:column; gap:3px;">
+            Reps max
+            <input type="number" min="1" max="100" value="${exo.maxReps}" data-exo-cfg="maxReps" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem;" />
+          </label>
+          <label style="display:flex; flex-direction:column; gap:3px;">
+            Palier (+kg)
+            <input type="text" inputmode="decimal" value="${exo.stepKg}" data-exo-cfg="stepKg" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem;" />
+          </label>
         </div>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:0.75rem; color:var(--text-muted);">
-        <label style="display:flex; flex-direction:column; gap:3px;">
-          Reps min
-          <input type="number" min="1" max="50" value="${exo.minReps}" data-exo-cfg="minReps" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem;" />
-        </label>
-        <label style="display:flex; flex-direction:column; gap:3px;">
-          Reps max
-          <input type="number" min="1" max="100" value="${exo.maxReps}" data-exo-cfg="maxReps" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem;" />
-        </label>
-        <label style="display:flex; flex-direction:column; gap:3px;">
-          Palier (+kg)
-          <input type="text" inputmode="decimal" value="${exo.stepKg}" data-exo-cfg="stepKg" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem;" />
-        </label>
-      </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
+
+document.getElementById("templateExosEditorList").addEventListener("change", (e) => {
+  const toggleIdx = e.target.dataset.toggleEnabled;
+  if (toggleIdx === undefined) return;
+  const idx = parseInt(toggleIdx, 10);
+  if (!editingTemplateExos[idx]) return;
+  editingTemplateExos[idx].enabled = e.target.checked;
+  renderTemplateExosEditor();
+});
 
 document.getElementById("templateExosEditorList").addEventListener("input", (e) => {
   const field = e.target.dataset.exoCfg;
@@ -868,7 +879,7 @@ document.getElementById("addExoToTemplateBtn").addEventListener("click", () => {
   const name = input.value.trim();
   if (!name) return;
   const id = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_") + "_" + Date.now().toString().slice(-4);
-  editingTemplateExos.push(normalizeExoConfig({ id, name }));
+  editingTemplateExos.push(normalizeExoConfig({ id, name, enabled: true }));
   input.value = "";
   renderTemplateExosEditor();
 });
@@ -897,7 +908,6 @@ document.getElementById("saveTemplateBtn").addEventListener("click", () => {
   }
   state.templates[newName] = normalizedExos;
 
-  // Recalculer les brouillons dans la fenêtre de 48h pour les jours non encore validés utilisant ce modèle
   [0, -1, -2].forEach(off => {
     const dObj = getTargetDateObj(off);
     const dStr = getLocalDateStr(dObj);
@@ -951,7 +961,7 @@ function renderHistoryView(todayStr) {
     const dayNum = d.getDate();
     const log = state.dailyLogs[iso];
     const isPast = iso < todayStr;
-    const canEdit48h = i <= 2; // 0 = Aujourd'hui, 1 = Hier, 2 = Avant-hier
+    const canEdit48h = i <= 2;
 
     const nCell = document.createElement("div");
     nCell.className = "heat-cell";
@@ -988,7 +998,6 @@ function renderHistoryView(todayStr) {
   `).join("");
 }
 
-// Cliquer sur une case des 3 derniers jours dans la heatmap bascule directement sur ce jour pour édition
 ["nutritionHeatmap", "workoutHeatmap"].forEach(gridId => {
   document.getElementById(gridId).addEventListener("click", (e) => {
     const cell = e.target.closest("[data-jump-offset]");
