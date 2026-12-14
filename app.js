@@ -30,37 +30,37 @@ const DEFAULT_DATA = {
   },
   templates: {
     "PUSH": [
-      { id: "dev_assis", name: "Développé assis", minReps: 8, maxReps: 12, stepKg: 2.5 },
-      { id: "elev_lat", name: "Élévations latérales", minReps: 12, maxReps: 18, stepKg: 2.5 },
-      { id: "dev_incline", name: "Développé incliné", minReps: 8, maxReps: 12, stepKg: 2.5 },
-      { id: "ext_triceps", name: "Extension triceps poulie", minReps: 8, maxReps: 12, stepKg: 2.5 }
+      { id: "dev_assis", name: "Développé assis", minReps: 8, maxReps: 12, stepKg: 2.5, dropSet: false },
+      { id: "elev_lat", name: "Élévations latérales", minReps: 12, maxReps: 18, stepKg: 2.5, dropSet: false },
+      { id: "dev_incline", name: "Développé incliné", minReps: 8, maxReps: 12, stepKg: 2.5, dropSet: false },
+      { id: "ext_triceps", name: "Extension triceps poulie", minReps: 8, maxReps: 12, stepKg: 2.5, dropSet: false }
     ],
     "PULL": [
-      { id: "tirage_vert", name: "Tirage vertical", minReps: 8, maxReps: 12, stepKg: 4 },
-      { id: "tirage_horiz", name: "Tirage horizontal", minReps: 8, maxReps: 12, stepKg: 4 },
-      { id: "curl_biceps", name: "Curl biceps", minReps: 10, maxReps: 16, stepKg: 2.5 },
-      { id: "curl_avant_bras", name: "Curl avant-bras poulie", minReps: 8, maxReps: 15, stepKg: 2.5 }
+      { id: "tirage_vert", name: "Tirage vertical", minReps: 8, maxReps: 12, stepKg: 4, dropSet: false },
+      { id: "tirage_horiz", name: "Tirage horizontal", minReps: 8, maxReps: 12, stepKg: 4, dropSet: false },
+      { id: "curl_biceps", name: "Curl biceps", minReps: 10, maxReps: 16, stepKg: 2.5, dropSet: false },
+      { id: "curl_avant_bras", name: "Curl avant-bras poulie", minReps: 8, maxReps: 15, stepKg: 2.5, dropSet: false }
     ],
     "LEGS": [
-      { id: "presse_inc", name: "Presse inclinée", minReps: 8, maxReps: 12, stepKg: 10 },
-      { id: "leg_ext", name: "Extension de jambe", minReps: 8, maxReps: 12, stepKg: 4 },
-      { id: "adducteurs", name: "Adducteurs", minReps: 8, maxReps: 12, stepKg: 5 },
-      { id: "mollets", name: "Mollets", minReps: 10, maxReps: 15, stepKg: 5 }
+      { id: "presse_inc", name: "Presse inclinée", minReps: 8, maxReps: 12, stepKg: 10, dropSet: false },
+      { id: "leg_ext", name: "Extension de jambe", minReps: 8, maxReps: 12, stepKg: 4, dropSet: false },
+      { id: "adducteurs", name: "Adducteurs", minReps: 8, maxReps: 12, stepKg: 5, dropSet: false },
+      { id: "mollets", name: "Mollets", minReps: 10, maxReps: 15, stepKg: 5, dropSet: false }
     ],
     "FULL BODY": [
-      { id: "presse_inc", name: "Presse inclinée", minReps: 8, maxReps: 12, stepKg: 10 },
-      { id: "dev_assis", name: "Développé assis", minReps: 8, maxReps: 12, stepKg: 2.5 },
-      { id: "tirage_vert", name: "Tirage vertical", minReps: 8, maxReps: 12, stepKg: 4 }
+      { id: "presse_inc", name: "Presse inclinée", minReps: 8, maxReps: 12, stepKg: 10, dropSet: false },
+      { id: "dev_assis", name: "Développé assis", minReps: 8, maxReps: 12, stepKg: 2.5, dropSet: false },
+      { id: "tirage_vert", name: "Tirage vertical", minReps: 8, maxReps: 12, stepKg: 4, dropSet: false }
     ],
     "UPPER": [
-      { id: "dev_assis", name: "Développé assis", minReps: 8, maxReps: 12, stepKg: 2.5 },
-      { id: "tirage_horiz", name: "Tirage horizontal", minReps: 8, maxReps: 12, stepKg: 4 },
-      { id: "elev_lat", name: "Élévations latérales", minReps: 12, maxReps: 18, stepKg: 2.5 }
+      { id: "dev_assis", name: "Développé assis", minReps: 8, maxReps: 12, stepKg: 2.5, dropSet: false },
+      { id: "tirage_horiz", name: "Tirage horizontal", minReps: 8, maxReps: 12, stepKg: 4, dropSet: false },
+      { id: "elev_lat", name: "Élévations latérales", minReps: 12, maxReps: 18, stepKg: 2.5, dropSet: false }
     ],
     "LOWER": [
-      { id: "presse_inc", name: "Presse inclinée", minReps: 8, maxReps: 12, stepKg: 10 },
-      { id: "leg_ext", name: "Extension de jambe", minReps: 8, maxReps: 12, stepKg: 4 },
-      { id: "mollets", name: "Mollets", minReps: 10, maxReps: 15, stepKg: 5 }
+      { id: "presse_inc", name: "Presse inclinée", minReps: 8, maxReps: 12, stepKg: 10, dropSet: false },
+      { id: "leg_ext", name: "Extension de jambe", minReps: 8, maxReps: 12, stepKg: 4, dropSet: false },
+      { id: "mollets", name: "Mollets", minReps: 10, maxReps: 15, stepKg: 5, dropSet: false }
     ]
   },
   templateOrder: ["PUSH", "PULL", "LEGS", "FULL BODY", "UPPER", "LOWER"],
@@ -105,43 +105,74 @@ function normalizeExoConfig(exo) {
     id: exo.id,
     name: exo.name,
     enabled: exo.enabled !== false,
+    dropSet: Boolean(exo.dropSet),
     minReps: Number.isFinite(Number(exo.minReps)) && Number(exo.minReps) > 0 ? Number(exo.minReps) : (isHighRep ? 12 : 8),
     maxReps: Number.isFinite(Number(exo.maxReps)) && Number(exo.maxReps) > 0 ? Number(exo.maxReps) : (isHighRep ? 18 : 12),
     stepKg: Number.isFinite(Number(exo.stepKg)) && Number(exo.stepKg) > 0 ? Number(exo.stepKg) : 2.5
   };
 }
 
+function formatPerfLine(entry) {
+  if (!entry) return "";
+  const base = `${entry.sets}×${entry.reps}@${entry.weight}kg`;
+  if (entry.dropSet && entry.dropWeight !== undefined && entry.dropWeight !== null) {
+    const dSets = entry.dropSets || 1;
+    const dReps = entry.dropReps || entry.reps;
+    return `${base} ↘ ${dSets}×${dReps}@${entry.dropWeight}kg`;
+  }
+  return base;
+}
+
 function computeNextTarget(exo, lastEntry) {
   const cfg = normalizeExoConfig(exo);
+  const defaultSets = cfg.dropSet ? 1 : 3;
+
   if (!lastEntry) {
+    const defaultWeight = 20;
+    const defaultDropWeight = Math.max(0, Math.round((defaultWeight - cfg.stepKg) * 10) / 10);
     return {
-      sets: 3,
+      sets: defaultSets,
       reps: cfg.minReps,
-      weight: 20,
-      goalLabel: `Objectif : 3×${cfg.minReps} @ 20 kg`
+      weight: defaultWeight,
+      dropSet: cfg.dropSet,
+      dropSets: 1,
+      dropReps: cfg.minReps,
+      dropWeight: defaultDropWeight
     };
   }
 
-  const sets = lastEntry.sets || 3;
+  const sets = lastEntry.sets || defaultSets;
   const lastReps = Number(lastEntry.reps) || cfg.minReps;
   const lastWeight = Number(lastEntry.weight) || 0;
+  const useDrop = cfg.dropSet || Boolean(lastEntry.dropSet);
+  const lastDropSets = Number(lastEntry.dropSets) || 1;
+  const lastDropReps = Number(lastEntry.dropReps) || lastReps;
+  const lastDropWeight = Number.isFinite(Number(lastEntry.dropWeight))
+    ? Number(lastEntry.dropWeight)
+    : Math.max(0, Math.round((lastWeight - cfg.stepKg) * 10) / 10);
 
   if (lastReps >= cfg.maxReps) {
     const nextWeight = Math.round((lastWeight + cfg.stepKg) * 10) / 10;
+    const nextDropWeight = Math.round((lastDropWeight + cfg.stepKg) * 10) / 10;
     return {
       sets,
       reps: cfg.minReps,
       weight: nextWeight,
-      goalLabel: `Palier +${cfg.stepKg}kg → ${sets}×${cfg.minReps}@${nextWeight}kg`
+      dropSet: useDrop,
+      dropSets: lastDropSets,
+      dropReps: cfg.minReps,
+      dropWeight: nextDropWeight
     };
   }
 
-  const nextReps = lastReps + 1;
   return {
     sets,
-    reps: nextReps,
+    reps: lastReps + 1,
     weight: lastWeight,
-    goalLabel: `+1 rep → ${sets}×${nextReps}@${lastWeight}kg`
+    dropSet: useDrop,
+    dropSets: lastDropSets,
+    dropReps: lastDropReps,
+    dropWeight: lastDropWeight
   };
 }
 
@@ -480,6 +511,10 @@ function renderTodayWorkout(targetDateStr, targetDateObj) {
             sets: existingEntryForDate.sets,
             reps: existingEntryForDate.reps,
             weight: existingEntryForDate.weight,
+            dropSet: Boolean(existingEntryForDate.dropSet),
+            dropSets: existingEntryForDate.dropSets || 1,
+            dropReps: existingEntryForDate.dropReps || existingEntryForDate.reps,
+            dropWeight: existingEntryForDate.dropWeight ?? Math.max(0, Math.round((existingEntryForDate.weight - exo.stepKg) * 10) / 10),
             note: existingEntryForDate.note || "",
             done: true,
             editing: false
@@ -488,6 +523,10 @@ function renderTodayWorkout(targetDateStr, targetDateObj) {
             sets: target.sets,
             reps: target.reps,
             weight: target.weight,
+            dropSet: target.dropSet,
+            dropSets: target.dropSets,
+            dropReps: target.dropReps,
+            dropWeight: target.dropWeight,
             note: "",
             done: isWorkoutValidated,
             editing: false
@@ -496,12 +535,20 @@ function renderTodayWorkout(targetDateStr, targetDateObj) {
     }
 
     const draft = dayDrafts[exo.id];
+    if (draft.dropSets === undefined) draft.dropSets = 1;
+    if (draft.dropReps === undefined) draft.dropReps = draft.reps;
+    if (draft.dropWeight === undefined) draft.dropWeight = Math.max(0, Math.round((draft.weight - exo.stepKg) * 10) / 10);
+
     const card = document.createElement("div");
     card.className = `exo-card ${draft.done ? "exo-done" : ""}`;
 
     const lastPerfStr = previousEntry
-      ? `Dernière : ${previousEntry.sets}*${previousEntry.reps}@${previousEntry.weight}kg • Cible [${exo.minReps}-${exo.maxReps}, +${exo.stepKg}kg]`
+      ? `Dernière : ${formatPerfLine(previousEntry)} • Cible [${exo.minReps}-${exo.maxReps}, +${exo.stepKg}kg]`
       : `Nouvel exo • Cible [${exo.minReps}-${exo.maxReps} reps, +${exo.stepKg}kg]`;
+
+    const summaryText = draft.dropSet
+      ? `${draft.sets} × ${draft.reps} @ ${draft.weight} kg  ↘  ${draft.dropSets} × ${draft.dropReps} @ ${draft.dropWeight} kg`
+      : `${draft.sets} × ${draft.reps} @ ${draft.weight} kg`;
 
     card.innerHTML = `
       <div class="exo-top-row">
@@ -521,11 +568,20 @@ function renderTodayWorkout(targetDateStr, targetDateObj) {
 
       ${!draft.editing ? `
         <div class="exo-locked-summary">
-          <span>${draft.sets} × ${draft.reps} @ ${draft.weight} kg</span>
+          <span>${summaryText}</span>
           ${draft.note ? `<span class="exo-note-badge">${draft.note}</span>` : ""}
         </div>
       ` : `
-        <div class="exo-edit-grid">
+        <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--blue); cursor:pointer;">
+            <input type="checkbox" data-action="toggle-dropset" data-id="${exo.id}" ${draft.dropSet ? "checked" : ""} style="width:18px; height:18px; accent-color:var(--blue);" />
+            Mode dégressif (drop-set)
+          </label>
+          ${draft.dropSet ? `<span style="font-size:11px; color:var(--muted);">Série 1 + Dégressif</span>` : ""}
+        </div>
+
+        ${draft.dropSet ? `<div style="font-size:12px; font-weight:700; color:var(--muted); margin-top:10px;">Série 1 (charge lourde)</div>` : ""}
+        <div class="exo-edit-grid" style="${draft.dropSet ? "margin-top:6px; padding-top:0; border-top:none;" : ""}">
           <div class="stepper-box">
             <span class="stepper-label">Séries</span>
             <button type="button" class="stepper-btn" data-action="step" data-field="sets" data-delta="1" data-id="${exo.id}">+</button>
@@ -542,9 +598,32 @@ function renderTodayWorkout(targetDateStr, targetDateObj) {
             <span class="stepper-label">Charge (kg)</span>
             <input type="text" inputmode="decimal" value="${draft.weight}" data-action="change-weight" data-id="${exo.id}" />
           </div>
-          <div class="exo-note-input-wrap">
-            <input type="text" placeholder="Note optionnelle (ex: +2 reps dernière série)" value="${draft.note}" data-action="change-note" data-id="${exo.id}" />
+        </div>
+
+        ${draft.dropSet ? `
+          <div style="font-size:12px; font-weight:700; color:var(--blue); margin-top:12px;">↘ Dégressif (charge allégée)</div>
+          <div class="exo-edit-grid" style="margin-top:6px; padding-top:0; border-top:none;">
+            <div class="stepper-box">
+              <span class="stepper-label">Séries</span>
+              <button type="button" class="stepper-btn" data-action="step" data-field="dropSets" data-delta="1" data-id="${exo.id}">+</button>
+              <span class="stepper-val">${draft.dropSets}</span>
+              <button type="button" class="stepper-btn" data-action="step" data-field="dropSets" data-delta="-1" data-id="${exo.id}">−</button>
+            </div>
+            <div class="stepper-box">
+              <span class="stepper-label">Reps</span>
+              <button type="button" class="stepper-btn" data-action="step" data-field="dropReps" data-delta="1" data-id="${exo.id}">+</button>
+              <span class="stepper-val">${draft.dropReps}</span>
+              <button type="button" class="stepper-btn" data-action="step" data-field="dropReps" data-delta="-1" data-id="${exo.id}">−</button>
+            </div>
+            <div class="charge-box">
+              <span class="stepper-label">Charge (kg)</span>
+              <input type="text" inputmode="decimal" value="${draft.dropWeight}" data-action="change-drop-weight" data-id="${exo.id}" />
+            </div>
           </div>
+        ` : ""}
+
+        <div class="exo-note-input-wrap" style="margin-top:10px;">
+          <input type="text" placeholder="Note optionnelle (ex: +2 reps dernière série)" value="${draft.note}" data-action="change-note" data-id="${exo.id}" />
         </div>
       `}
     `;
@@ -571,7 +650,7 @@ document.getElementById("exerciseList").addEventListener("click", (e) => {
     saveState();
     renderTodayWorkout(targetDateStr, targetDateObj);
   } else if (action === "step") {
-    const next = dayDrafts[id][field] + parseInt(delta, 10);
+    const next = (dayDrafts[id][field] || 1) + parseInt(delta, 10);
     if (next >= 1 && next <= 100) {
       dayDrafts[id][field] = next;
       saveState();
@@ -580,6 +659,22 @@ document.getElementById("exerciseList").addEventListener("click", (e) => {
   } else if (action === "open-history") {
     openExerciseHistory(id, name);
   }
+});
+
+document.getElementById("exerciseList").addEventListener("change", (e) => {
+  const { action, id } = e.target.dataset;
+  if (action !== "toggle-dropset") return;
+  const targetDateObj = getTargetDateObj(selectedDayOffset);
+  const targetDateStr = getLocalDateStr(targetDateObj);
+  const dayDrafts = getDraftsForDate(targetDateStr);
+
+  dayDrafts[id].dropSet = e.target.checked;
+  if (e.target.checked && dayDrafts[id].sets === 3) {
+    dayDrafts[id].sets = 1;
+    dayDrafts[id].dropSets = 1;
+  }
+  saveState();
+  renderTodayWorkout(targetDateStr, targetDateObj);
 });
 
 document.getElementById("exerciseList").addEventListener("input", (e) => {
@@ -591,6 +686,12 @@ document.getElementById("exerciseList").addEventListener("input", (e) => {
     const parsed = parseDecimal(e.target.value);
     if (parsed !== null && parsed >= 0) {
       dayDrafts[id].weight = parsed;
+      saveState();
+    }
+  } else if (action === "change-drop-weight") {
+    const parsed = parseDecimal(e.target.value);
+    if (parsed !== null && parsed >= 0) {
+      dayDrafts[id].dropWeight = parsed;
       saveState();
     }
   } else if (action === "change-note") {
@@ -617,13 +718,21 @@ document.getElementById("completeWorkoutBtn").addEventListener("click", () => {
     if (!state.exerciseHistory[exo.id]) state.exerciseHistory[exo.id] = [];
 
     state.exerciseHistory[exo.id] = state.exerciseHistory[exo.id].filter(h => h.date !== targetDateStr);
-    state.exerciseHistory[exo.id].push({
+    const entry = {
       date: targetDateStr,
       sets: d.sets,
       reps: d.reps,
       weight: d.weight,
       note: d.note.trim()
-    });
+    };
+    if (d.dropSet) {
+      entry.dropSet = true;
+      entry.dropSets = d.dropSets || 1;
+      entry.dropReps = d.dropReps || d.reps;
+      entry.dropWeight = d.dropWeight ?? 0;
+    }
+
+    state.exerciseHistory[exo.id].push(entry);
     state.exerciseHistory[exo.id].sort((a, b) => b.date.localeCompare(a.date));
 
     d.done = true;
@@ -678,7 +787,7 @@ function openExerciseHistory(exoId, exoName) {
   list.innerHTML = hist.length
     ? hist.map(h => `
         <li>
-          <span><strong>${formatDateFR(h.date)}</strong> — ${h.sets}*${h.reps}@${h.weight}kg</span>
+          <span><strong>${formatDateFR(h.date)}</strong> — ${formatPerfLine(h)}</span>
           ${h.note ? `<span class="exo-note-badge">${h.note}</span>` : ""}
         </li>
       `).join("")
@@ -814,20 +923,24 @@ function renderTemplateExosEditor() {
             <button type="button" data-remove="${idx}" style="color:var(--red)">✕</button>
           </div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:0.75rem; color:var(--text-muted);">
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:0.75rem; color:var(--muted);">
           <label style="display:flex; flex-direction:column; gap:3px;">
             Reps min
-            <input type="number" min="1" max="50" value="${exo.minReps}" data-exo-cfg="minReps" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem;" />
+            <input type="number" min="1" max="50" value="${exo.minReps}" data-exo-cfg="minReps" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem; background:var(--card); border:1px solid var(--border); border-radius:8px; color:var(--text);" />
           </label>
           <label style="display:flex; flex-direction:column; gap:3px;">
             Reps max
-            <input type="number" min="1" max="100" value="${exo.maxReps}" data-exo-cfg="maxReps" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem;" />
+            <input type="number" min="1" max="100" value="${exo.maxReps}" data-exo-cfg="maxReps" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem; background:var(--card); border:1px solid var(--border); border-radius:8px; color:var(--text);" />
           </label>
           <label style="display:flex; flex-direction:column; gap:3px;">
             Palier (+kg)
-            <input type="text" inputmode="decimal" value="${exo.stepKg}" data-exo-cfg="stepKg" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem;" />
+            <input type="text" inputmode="decimal" value="${exo.stepKg}" data-exo-cfg="stepKg" data-idx="${idx}" style="padding:5px 6px; font-size:0.85rem; min-height:32px;" />
           </label>
         </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--blue); cursor:pointer; padding-top:2px;">
+          <input type="checkbox" data-toggle-dropset-tpl="${idx}" ${exo.dropSet ? "checked" : ""} style="width:16px; height:16px; accent-color:var(--blue); cursor:pointer;" />
+          Activer le mode dégressif (2 charges enchaînées)
+        </label>
       </div>
     `;
   }).join("");
@@ -835,11 +948,21 @@ function renderTemplateExosEditor() {
 
 document.getElementById("templateExosEditorList").addEventListener("change", (e) => {
   const toggleIdx = e.target.dataset.toggleEnabled;
-  if (toggleIdx === undefined) return;
-  const idx = parseInt(toggleIdx, 10);
-  if (!editingTemplateExos[idx]) return;
-  editingTemplateExos[idx].enabled = e.target.checked;
-  renderTemplateExosEditor();
+  if (toggleIdx !== undefined) {
+    const idx = parseInt(toggleIdx, 10);
+    if (!editingTemplateExos[idx]) return;
+    editingTemplateExos[idx].enabled = e.target.checked;
+    renderTemplateExosEditor();
+    return;
+  }
+
+  const dropIdx = e.target.dataset.toggleDropsetTpl;
+  if (dropIdx !== undefined) {
+    const idx = parseInt(dropIdx, 10);
+    if (!editingTemplateExos[idx]) return;
+    editingTemplateExos[idx].dropSet = e.target.checked;
+    renderTemplateExosEditor();
+  }
 });
 
 document.getElementById("templateExosEditorList").addEventListener("input", (e) => {
@@ -879,7 +1002,7 @@ document.getElementById("addExoToTemplateBtn").addEventListener("click", () => {
   const name = input.value.trim();
   if (!name) return;
   const id = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_") + "_" + Date.now().toString().slice(-4);
-  editingTemplateExos.push(normalizeExoConfig({ id, name, enabled: true }));
+  editingTemplateExos.push(normalizeExoConfig({ id, name, enabled: true, dropSet: false }));
   input.value = "";
   renderTemplateExosEditor();
 });
@@ -1047,7 +1170,7 @@ function renderExercisesPerfOverview() {
           <span class="perf-exo-tag">${item.templates.join(" • ")}</span>
         </div>
         <div class="perf-exo-latest">
-          ${latest ? `${latest.sets}*${latest.reps}@${latest.weight}kg<span class="perf-exo-date">${formatDateFR(latest.date)}</span>` : `<span class="subtitle">Aucune perf</span>`}
+          ${latest ? `${formatPerfLine(latest)}<span class="perf-exo-date">${formatDateFR(latest.date)}</span>` : `<span class="subtitle">Aucune perf</span>`}
         </div>
       </button>
     `;
